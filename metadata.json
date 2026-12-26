@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Mandala Prism — Crystalline Elephant Kaleidoscope Studio",
+  "description": "An interactive sacred-geometry kaleidoscope and crystalline elephant mandala studio with dihedral optical controls, SVG export, and a gentle pentatonic music-box lullaby.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
