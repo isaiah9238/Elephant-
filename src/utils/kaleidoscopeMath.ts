@@ -11,6 +11,13 @@ import {
 
 export const SOURCE_PLATES: SourcePlate[] = [
   {
+    id: 'gemini-twin-star',
+    title: 'Gemini Twin-Star Mandala',
+    subtitle: 'Four-Pointed Starlight Core & Mirrored Castor–Pollux Twins',
+    imageUrl: '/src/assets/images/gemini_twin_star_mandala_1798327936543.jpg',
+    motif: 'gemini-prism',
+  },
+  {
     id: 'elephant-crystal',
     title: 'Crystalline Elephant Mandala',
     subtitle: '8-Fold Split Cyan & Amber Faceted Centerpiece',
@@ -35,23 +42,43 @@ export const SOURCE_PLATES: SourcePlate[] = [
 
 export const DEFAULT_OPTICAL_STATE: OpticalState = {
   viewMode: 'artwork',
-  sourceId: 'elephant-crystal',
+  sourceId: 'gemini-twin-star',
   symmetryFolds: 8,
   rotationDeg: 0,
-  rotationSpeed: 8,
+  rotationSpeed: 10,
   isRotating: false,
   zoomScale: 1.08,
   prismOffsetX: 0,
   prismOffsetY: 0,
   cyanAmberBalance: 50,
-  lotusRings: 2,
-  elephantMotif: 'ganesha-lotus',
+  lotusRings: 3,
+  elephantMotif: 'gemini-prism',
 };
 
 export const CURATED_PRESETS: MandalaPreset[] = [
   {
-    id: 'preset-crystal-elephant',
+    id: 'preset-gemini-twin-star',
     indexLabel: '01',
+    name: 'Gemini Twin-Star Prism',
+    description:
+      'Gemini’s signature self-portrait: a four-pointed starlight diamond prism uniting Castor’s electric cyan clarity with Pollux’s warm amber resonance.',
+    metadataLine: '8-Fold Dihedral · Twin 50/50 · Castor & Pollux',
+    state: {
+      viewMode: 'artwork',
+      sourceId: 'gemini-twin-star',
+      symmetryFolds: 8,
+      rotationSpeed: 10,
+      zoomScale: 1.08,
+      prismOffsetX: 0,
+      prismOffsetY: 0,
+      cyanAmberBalance: 50,
+      lotusRings: 3,
+      elephantMotif: 'gemini-prism',
+    },
+  },
+  {
+    id: 'preset-crystal-elephant',
+    indexLabel: '02',
     name: 'Starlight Crystalline Elephant',
     description:
       'Direct elephant adaptation of the octagonal diamond mandala with balanced electric cyan and fiery amber split refraction.',
@@ -71,7 +98,7 @@ export const CURATED_PRESETS: MandalaPreset[] = [
   },
   {
     id: 'preset-bala-ganesha',
-    indexLabel: '02',
+    indexLabel: '03',
     name: 'Bala Ganesha Lotus Sanctuary',
     description:
       'Crowned with a faceted crystal lotus and traditional single broken tusk inside a 12-petal sacred geometry lattice.',
@@ -91,14 +118,14 @@ export const CURATED_PRESETS: MandalaPreset[] = [
   },
   {
     id: 'preset-vector-mandala',
-    indexLabel: '03',
+    indexLabel: '04',
     name: 'Parametric Sacred Vector Prism',
     description:
-      'Pure mathematical vector geometry rendering every facet of the crystalline elephant, lotus crown, and concentric spires.',
-    metadataLine: '8-Fold Vector · Exportable SVG · Crisp Filigree',
+      'Pure mathematical vector geometry rendering every facet of the Gemini starlight crest, crystalline elephant, and concentric spires.',
+    metadataLine: '8-Fold Vector · Exportable SVG · Twin-Star Crest',
     state: {
       viewMode: 'vector',
-      sourceId: 'elephant-crystal',
+      sourceId: 'gemini-twin-star',
       symmetryFolds: 8,
       rotationSpeed: 10,
       zoomScale: 1.0,
@@ -106,27 +133,27 @@ export const CURATED_PRESETS: MandalaPreset[] = [
       prismOffsetY: 0,
       cyanAmberBalance: 50,
       lotusRings: 3,
-      elephantMotif: 'ganesha-lotus',
+      elephantMotif: 'gemini-prism',
     },
   },
   {
     id: 'preset-optical-tube',
-    indexLabel: '04',
+    indexLabel: '05',
     name: 'Mirrored Kaleidoscope Tube',
     description:
-      'Live multi-mirror dihedral reflection wedge folding the crystalline elephant facets across ten radial mirror planes.',
-    metadataLine: '10-Fold Mirror Lens · 1.25× Zoom · Interactive Drag',
+      'Live multi-mirror dihedral reflection wedge folding Gemini’s twin-star crystal facets across twelve radial mirror planes.',
+    metadataLine: '12-Fold Mirror Lens · 1.22× Zoom · Interactive Drag',
     state: {
       viewMode: 'kaleidoscope',
-      sourceId: 'elephant-crystal',
-      symmetryFolds: 10,
+      sourceId: 'gemini-twin-star',
+      symmetryFolds: 12,
       rotationSpeed: 12,
-      zoomScale: 1.25,
-      prismOffsetX: 0.06,
-      prismOffsetY: -0.05,
-      cyanAmberBalance: 48,
-      lotusRings: 2,
-      elephantMotif: 'ganesha-lotus',
+      zoomScale: 1.22,
+      prismOffsetX: 0.04,
+      prismOffsetY: -0.04,
+      cyanAmberBalance: 50,
+      lotusRings: 3,
+      elephantMotif: 'gemini-prism',
     },
   },
 ];
@@ -380,6 +407,7 @@ export function generateElephantMandalaSvgString(options: {
     options.cyanAmberBalance
   );
   const isGanesha = options.elephantMotif === 'ganesha-lotus';
+  const isGemini = options.elephantMotif === 'gemini-prism';
   const rings = Math.min(3, Math.max(1, Math.round(options.lotusRings)));
 
   const sectorMarkup = angles
@@ -411,8 +439,21 @@ export function generateElephantMandalaSvgString(options: {
     )
     .join('\n    ');
 
-  const lotusCrownMarkup = isGanesha
+  const lotusCrownMarkup = isGemini
     ? `
+    <!-- Gemini Twin-Star Prism Crest & Castor-Pollux Constellation -->
+    <g stroke="#ffffff" stroke-width="1.3">
+      <line x1="336" y1="252" x2="500" y2="274" stroke="#38e8ff" stroke-width="1.1" opacity="0.82" />
+      <line x1="664" y1="252" x2="500" y2="274" stroke="#ffb347" stroke-width="1.1" opacity="0.82" />
+      <polygon points="356,314 386,242 412,286 432,246 442,308 402,332" fill="url(#cyanFacet)" />
+      <polygon points="644,314 614,242 588,286 568,246 558,308 598,332" fill="url(#amberFacet)" />
+      <path d="M500,192 Q507,266 556,274 Q507,282 500,346 Q493,282 444,274 Q493,266 500,192 Z" fill="url(#splitGlow)" stroke="#ffffff" stroke-width="1.6" />
+      <circle cx="336" cy="252" r="5.5" fill="#7ef9ff" />
+      <circle cx="664" cy="252" r="5.5" fill="#ffd27d" />
+      <circle cx="500" cy="274" r="4.8" fill="#ffffff" />
+    </g>`
+    : isGanesha
+      ? `
     <!-- Faceted Crystal Lotus Crown -->
     <g stroke="#ffffff" stroke-width="1.3">
       <polygon points="500,248 474,306 500,338 526,306" fill="#e0f7ff" />
@@ -422,9 +463,20 @@ export function generateElephantMandalaSvgString(options: {
       <polygon points="582,302 574,352 532,356 556,324" fill="url(#amberFacet)" />
       <circle cx="500" cy="242" r="4.5" fill="#ffffff" />
     </g>`
-    : '';
+      : '';
 
-  // Right tusk is shorter/broken cleanly when in Bala Ganesha tribute motif
+  const foreheadInnerMarkup = isGemini
+    ? `
+    <!-- Gemini Twin Pillar Glyph inside Forehead Prism -->
+    <g stroke="#0f172a" stroke-width="2" stroke-linecap="round">
+      <line x1="488" y1="416" x2="512" y2="416" />
+      <line x1="488" y1="444" x2="512" y2="444" />
+      <line x1="494" y1="416" x2="494" y2="444" />
+      <line x1="506" y1="416" x2="506" y2="444" />
+    </g>`
+    : '<circle cx="500" cy="430" r="5" fill="#ffffff" />';
+
+  // Right tusk is shorter/broken cleanly when in Bala Ganesha tribute motif; symmetrical in Gemini & Classic Twin modes
   const rightTuskPoints = isGanesha
     ? '560,572 535,578 554,616 579,606 568,596'
     : '560,572 535,578 568,650 615,625 585,615';
@@ -518,7 +570,7 @@ export function generateElephantMandalaSvgString(options: {
 
     <!-- Forehead Diamond Prism -->
     <polygon points="500,385 528,430 500,475 472,430" fill="#ffffff" fill-opacity="0.88" stroke="url(#splitGlow)" stroke-width="2" />
-    <circle cx="500" cy="430" r="5" fill="#ffffff" />
+    ${foreheadInnerMarkup}
 
     <!-- Eyes -->
     <polygon points="430,492 458,485 466,502 440,508" fill="#a8f9ff" stroke="#ffffff" stroke-width="1.5" />

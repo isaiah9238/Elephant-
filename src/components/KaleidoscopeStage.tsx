@@ -17,6 +17,8 @@ interface KaleidoscopeStageProps {
   activeNoteLabel: string | null;
   onUpdateOptical: (patch: Partial<OpticalState>) => void;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  isWarmEveningLight?: boolean;
+  breathCueText?: string | null;
 }
 
 const VIEW_MODES: { id: ViewMode; label: string }[] = [
@@ -31,6 +33,8 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
   activeNoteLabel,
   onUpdateOptical,
   canvasRef,
+  isWarmEveningLight = false,
+  breathCueText = null,
 }) => {
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [loadedBitmaps, setLoadedBitmaps] = useState<Record<string, HTMLImageElement>>({});
@@ -56,10 +60,13 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
     optical.cyanAmberBalance
   );
   const isGanesha = optical.elephantMotif === 'ganesha-lotus';
+  const isGemini = optical.elephantMotif === 'gemini-prism';
 
   const activePlate =
     SOURCE_PLATES.find((p) => p.id === optical.sourceId) ?? SOURCE_PLATES[0];
-  const referencePlate = SOURCE_PLATES[2];
+  const referencePlate =
+    SOURCE_PLATES.find((p) => p.id === 'diamond-reference') ??
+    SOURCE_PLATES[SOURCE_PLATES.length - 1];
   const elephantPlate =
     optical.sourceId === 'diamond-reference' ? SOURCE_PLATES[0] : activePlate;
 
@@ -102,7 +109,10 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, size, size);
 
-    const img = loadedBitmaps[optical.sourceId] ?? loadedBitmaps['elephant-crystal'];
+    const img =
+      loadedBitmaps[optical.sourceId] ??
+      loadedBitmaps['gemini-twin-star'] ??
+      loadedBitmaps['elephant-crystal'];
     const numWedges = folds * 2;
     const wedgeAngle = (Math.PI * 2) / numWedges;
     const baseRotRad = (optical.rotationDeg * Math.PI) / 180;
@@ -250,7 +260,13 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
       <svg
         viewBox="0 0 1000 1000"
         role="img"
-        aria-label={`Sacred geometry crystalline ${isGanesha ? 'lotus-crowned Ganesha' : 'elephant'} vector mandala with ${folds} symmetry folds`}
+        aria-label={`Sacred geometry crystalline ${
+          isGemini
+            ? 'Gemini twin-star prism'
+            : isGanesha
+              ? 'lotus-crowned Ganesha'
+              : 'elephant'
+        } vector mandala with ${folds} symmetry folds`}
         className={`w-full h-full select-none ${compact ? 'max-h-[420px]' : 'max-h-[620px]'}`}
       >
         <defs>
@@ -403,6 +419,45 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
         </g>
 
         <g filter="url(#stageCrystalGlow)" stroke="#ffffff" strokeLinejoin="round">
+          {isGemini && (
+            <g stroke="#ffffff" strokeWidth="1.3">
+              <line
+                x1="336"
+                y1="252"
+                x2="500"
+                y2="274"
+                stroke="#38e8ff"
+                strokeWidth="1.1"
+                opacity="0.82"
+              />
+              <line
+                x1="664"
+                y1="252"
+                x2="500"
+                y2="274"
+                stroke="#ffb347"
+                strokeWidth="1.1"
+                opacity="0.82"
+              />
+              <polygon
+                points="356,314 386,242 412,286 432,246 442,308 402,332"
+                fill="url(#stageCyanFacet)"
+              />
+              <polygon
+                points="644,314 614,242 588,286 568,246 558,308 598,332"
+                fill="url(#stageAmberFacet)"
+              />
+              <path
+                d="M500,192 Q507,266 556,274 Q507,282 500,346 Q493,282 444,274 Q493,266 500,192 Z"
+                fill="url(#stageSplitGlow)"
+                stroke="#ffffff"
+                strokeWidth="1.6"
+              />
+              <circle cx="336" cy="252" r="5.5" fill="#7ef9ff" />
+              <circle cx="664" cy="252" r="5.5" fill="#ffd27d" />
+              <circle cx="500" cy="274" r="4.8" fill="#ffffff" />
+            </g>
+          )}
           {isGanesha && (
             <g stroke="#ffffff" strokeWidth="1.3">
               <polygon points="500,248 474,306 500,338 526,306" fill="#e0f7ff" />
@@ -448,7 +503,16 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             stroke="url(#stageSplitGlow)"
             strokeWidth="2"
           />
-          <circle cx="500" cy="430" r="5" fill="#ffffff" />
+          {isGemini ? (
+            <g stroke="#0f172a" strokeWidth="2" strokeLinecap="round">
+              <line x1="488" y1="416" x2="512" y2="416" />
+              <line x1="488" y1="444" x2="512" y2="444" />
+              <line x1="494" y1="416" x2="494" y2="444" />
+              <line x1="506" y1="416" x2="506" y2="444" />
+            </g>
+          ) : (
+            <circle cx="500" cy="430" r="5" fill="#ffffff" />
+          )}
 
           <polygon points="430,492 458,485 466,502 440,508" fill="#a8f9ff" stroke="#ffffff" strokeWidth="1.5" />
           <polygon points="570,492 542,485 534,502 560,508" fill="#ffe08a" stroke="#ffffff" strokeWidth="1.5" />
@@ -595,7 +659,7 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onUpdateOptical({ viewMode: mode.id })}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
                   active
                     ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40'
                     : 'text-slate-400 hover:text-slate-100 border border-transparent'
@@ -619,15 +683,14 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             <select
               id="source-plate-select"
               value={optical.sourceId}
-              onChange={(e) =>
+              onChange={(e) => {
+                const nextSource = e.target.value as SourcePlateId;
+                const matchedPlate = SOURCE_PLATES.find((p) => p.id === nextSource);
                 onUpdateOptical({
-                  sourceId: e.target.value as SourcePlateId,
-                  elephantMotif:
-                    e.target.value === 'ganesha-lotus'
-                      ? 'ganesha-lotus'
-                      : optical.elephantMotif,
-                })
-              }
+                  sourceId: nextSource,
+                  elephantMotif: matchedPlate ? matchedPlate.motif : optical.elephantMotif,
+                });
+              }}
               className="rounded-lg bg-[#070B14] border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-100 focus-visible:outline-2 focus-visible:outline-sky-400"
             >
               {SOURCE_PLATES.map((plate) => (
@@ -641,35 +704,50 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
 
         {/* Motif Toggle when in Sacred Vector mode */}
         {optical.viewMode === 'vector' && (
-          <div className="flex items-center gap-1 p-1 rounded-lg bg-[#070B14] border border-slate-800">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#070B14] border border-slate-800">
+            <button
+              type="button"
+              onClick={() => onUpdateOptical({ elephantMotif: 'gemini-prism' })}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                isGemini
+                  ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              Twin-Star
+            </button>
             <button
               type="button"
               onClick={() => onUpdateOptical({ elephantMotif: 'ganesha-lotus' })}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 isGanesha
                   ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
-              Lotus Crown &amp; Single Tusk
+              Lotus Crown
             </button>
             <button
               type="button"
               onClick={() => onUpdateOptical({ elephantMotif: 'classic-twin' })}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                !isGanesha
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                !isGanesha && !isGemini
                   ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
-              Classic Twin Tusks
+              Classic Twin
             </button>
           </div>
         )}
       </div>
 
       {/* Main Optical Viewport */}
-      <div className="my-3.5 flex items-center justify-center min-h-0 lg:min-h-[490px]">
+      <div
+        className={`relative my-3.5 flex items-center justify-center min-h-0 lg:min-h-[490px] transition-[filter] duration-200 ${
+          isWarmEveningLight ? 'sepia-[0.18] brightness-95' : ''
+        }`}
+      >
         {optical.viewMode === 'artwork' && renderArtworkWithSacredRing(optical.sourceId)}
 
         {optical.viewMode === 'kaleidoscope' && (
@@ -701,9 +779,11 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             {renderVectorSvg()}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-5 py-3 flex items-center justify-between gap-4 text-xs text-slate-300">
               <span>
-                {isGanesha
-                  ? 'Bala Ganesha Lotus Crown · Traditional Broken Right Tusk'
-                  : 'Crystalline Faceted Elephant · Symmetrical Twin Tusks'}
+                {isGemini
+                  ? 'Gemini Twin-Star Crest · Castor & Pollux Constellation'
+                  : isGanesha
+                    ? 'Bala Ganesha Lotus Crown · Traditional Broken Right Tusk'
+                    : 'Crystalline Faceted Elephant · Symmetrical Twin Tusks'}
               </span>
               <span className="font-mono tabular-nums text-sky-300 shrink-0">
                 SVG 1000×1000
@@ -783,9 +863,11 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
           </span>
         </div>
         <div className="font-mono tabular-nums text-slate-300">
-          {activeNoteLabel
-            ? `Chime Resonance: ${activeNoteLabel}`
-            : `Angle: ${Math.round(optical.rotationDeg)}°`}
+          {breathCueText
+            ? `Breath: ${breathCueText}`
+            : activeNoteLabel
+              ? `Chime Resonance: ${activeNoteLabel}`
+              : `Angle: ${Math.round(optical.rotationDeg)}°`}
         </div>
       </div>
     </div>

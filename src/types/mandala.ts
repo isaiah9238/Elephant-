@@ -1,8 +1,12 @@
 export type ViewMode = 'artwork' | 'kaleidoscope' | 'vector' | 'compare';
 
-export type SourcePlateId = 'elephant-crystal' | 'ganesha-lotus' | 'diamond-reference';
+export type SourcePlateId =
+  | 'gemini-twin-star'
+  | 'elephant-crystal'
+  | 'ganesha-lotus'
+  | 'diamond-reference';
 
-export type ElephantMotif = 'ganesha-lotus' | 'classic-twin';
+export type ElephantMotif = 'gemini-prism' | 'ganesha-lotus' | 'classic-twin';
 
 export interface SourcePlate {
   id: SourcePlateId;
@@ -66,4 +70,44 @@ export interface GeometryStage {
   formulaText: string;
   summary: string;
   applyPatch: Partial<OpticalState>;
+}
+
+export interface GeminiOpticalPatch {
+  viewMode: ViewMode;
+  sourceId: SourcePlateId;
+  symmetryFolds: number;
+  cyanAmberBalance: number;
+  lotusRings: number;
+  rotationSpeed: number;
+  elephantMotif: ElephantMotif;
+}
+
+export interface GeminiAttunement {
+  id: string;
+  prompt: string;
+  presetName: string;
+  reflection: string;
+  verseTitle: string;
+  verseLines: string[];
+  melodyNoteIds: string[];
+  bpm: number;
+  opticalPatch: GeminiOpticalPatch;
+  isSignature?: boolean;
+}
+
+export type SleepTimerMinutes = 0 | 10 | 20 | 30;
+
+export interface MotherDedication {
+  recipient: string;
+  headline: string;
+  message: string;
+  blessingLines: string[];
+  signature: string;
+}
+
+export interface BreathPhaseState {
+  phase: 'inhale' | 'hold' | 'exhale';
+  cueText: string;
+  scaleFactor: number; // 1.0 to 1.18 smooth halo expansion
+  secondsLeftInPhase: number;
 }

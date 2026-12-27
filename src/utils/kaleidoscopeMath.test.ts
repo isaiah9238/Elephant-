@@ -93,4 +93,14 @@ test('generateElephantMandalaSvgString includes lotus crown and broken tusk in g
   });
   assert.ok(!classicSvg.includes('Faceted Crystal Lotus Crown'));
   assert.ok(classicSvg.includes('560,572 535,578 568,650 615,625 585,615'));
+
+  const geminiSvg = generateElephantMandalaSvgString({
+    symmetryFolds: 12,
+    rotationDeg: 0,
+    cyanAmberBalance: 50,
+    lotusRings: 3,
+    elephantMotif: 'gemini-prism',
+  });
+  assert.ok(geminiSvg.includes('Gemini Twin-Star Prism Crest'));
+  assert.ok(geminiSvg.includes('Gemini Twin Pillar Glyph'));
 });

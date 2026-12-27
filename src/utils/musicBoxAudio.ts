@@ -1,6 +1,7 @@
 class MusicBoxAudioEngine {
   private ctx: AudioContext | null = null;
   private isMuted = false;
+  private fadeMultiplier = 1;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -29,15 +30,20 @@ class MusicBoxAudioEngine {
     this.isMuted = muted;
   }
 
+  public setFadeMultiplier(multiplier: number): void {
+    this.fadeMultiplier = Math.min(1, Math.max(0, multiplier));
+  }
+
   public playChime(frequencyHz: number, warmthPct = 55, durationSec = 1.9): void {
-    if (this.isMuted) return;
+    if (this.isMuted || this.fadeMultiplier <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
+    const peakGain = Math.max(0.008, 0.18 * this.fadeMultiplier);
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.001, now);
-    masterGain.gain.linearRampToValueAtTime(0.18, now + 0.018);
+    masterGain.gain.linearRampToValueAtTime(peakGain, now + 0.018);
     masterGain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
     masterGain.connect(ctx.destination);
 

@@ -54,7 +54,7 @@ export const VariationsSection: React.FC<VariationsSectionProps> = ({
             Crystalline Mandala Variations
           </h2>
           <p className="mt-2 text-sm text-slate-400 leading-relaxed">
-            Switch between the 8-fold split cyan-and-amber elephant mandala, the 12-petal lotus-crowned Bala Ganesha tribute, or save your own mirror-fold tuning.
+            Switch between Gemini’s Twin-Star Prism, the 8-fold split cyan-and-amber elephant mandala, the 12-petal lotus-crowned Bala Ganesha tribute, or save your own mirror-fold tuning.
           </p>
         </div>
 
@@ -102,7 +102,7 @@ export const VariationsSection: React.FC<VariationsSectionProps> = ({
         </form>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {presets.map((preset) => {
           const isActive = activePresetId === preset.id;
           return (

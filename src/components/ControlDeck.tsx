@@ -64,7 +64,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
       prismOffsetX: 0,
       prismOffsetY: 0,
       cyanAmberBalance: 50,
-      lotusRings: 2,
+      lotusRings: DEFAULT_OPTICAL_STATE.lotusRings,
     });
   };
 
@@ -79,7 +79,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           <h2 className="font-display text-lg font-semibold text-slate-100">
             Prism &amp; Mirror Optics
           </h2>
-          <span className="text-xs font-mono tabular-nums text-slate-400">
+          <span className="text-xs font-mono tabular-nums text-slate-400 whitespace-nowrap shrink-0">
             {optical.isRotating ? 'Rotating' : 'Still'} · {Math.round(optical.rotationDeg)}°
           </span>
         </div>
@@ -252,7 +252,7 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           <h2 className="font-display text-lg font-semibold text-slate-100">
             Cradle Lullaby Music Box
           </h2>
-          <span className="text-xs font-mono tabular-nums text-amber-300">
+          <span className="text-xs font-mono tabular-nums text-amber-300 whitespace-nowrap shrink-0">
             {isLullabyPlaying ? `Playing · ${bpm} BPM` : `Paused · ${bpm} BPM`}
           </span>
         </div>

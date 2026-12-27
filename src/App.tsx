@@ -6,11 +6,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ControlDeck } from './components/ControlDeck';
 import { ExportModal } from './components/ExportModal';
+import { GeminiPresenceSection } from './components/GeminiPresenceSection';
 import { GeometryStagesSection } from './components/GeometryStagesSection';
 import { KaleidoscopeStage } from './components/KaleidoscopeStage';
 import { LullabySection } from './components/LullabySection';
+import { MotherSanctuarySection } from './components/MotherSanctuarySection';
 import { VariationsSection } from './components/VariationsSection';
-import { MandalaPreset, OpticalState } from './types/mandala';
+import {
+  BreathPhaseState,
+  GeminiAttunement,
+  MandalaPreset,
+  MotherDedication,
+  OpticalState,
+  SleepTimerMinutes,
+} from './types/mandala';
+import {
+  GEMINI_SIGNATURE_ATTUNEMENT,
+  attunementToLullabySteps,
+} from './utils/geminiPrism';
 import {
   CURATED_PRESETS,
   DEFAULT_OPTICAL_STATE,
@@ -19,9 +32,15 @@ import {
   createCustomPreset,
   getChimeNoteById,
 } from './utils/kaleidoscopeMath';
+import {
+  DEFAULT_MOTHER_DEDICATION,
+  computeBreathPhase,
+  computeSleepTimerGainMultiplier,
+} from './utils/motherSanctuary';
 import { musicBoxAudio } from './utils/musicBoxAudio';
 
 const CUSTOM_PRESETS_STORAGE_KEY = 'mandala_prism_saved_variations_v1';
+const MOTHER_DEDICATION_STORAGE_KEY = 'mandala_prism_mother_dedication_v1';
 
 function loadSavedCustomPresets(): MandalaPreset[] {
   try {
@@ -34,6 +53,33 @@ function loadSavedCustomPresets(): MandalaPreset[] {
   }
 }
 
+function loadSavedMotherDedication(): MotherDedication {
+  try {
+    const raw = window.localStorage.getItem(MOTHER_DEDICATION_STORAGE_KEY);
+    if (!raw) return DEFAULT_MOTHER_DEDICATION;
+    const parsed = JSON.parse(raw) as Partial<MotherDedication>;
+    if (
+      parsed &&
+      typeof parsed.recipient === 'string' &&
+      typeof parsed.headline === 'string' &&
+      typeof parsed.message === 'string' &&
+      typeof parsed.signature === 'string' &&
+      Array.isArray(parsed.blessingLines)
+    ) {
+      return {
+        recipient: parsed.recipient,
+        headline: parsed.headline,
+        message: parsed.message,
+        blessingLines: parsed.blessingLines,
+        signature: parsed.signature,
+      };
+    }
+    return DEFAULT_MOTHER_DEDICATION;
+  } catch {
+    return DEFAULT_MOTHER_DEDICATION;
+  }
+}
+
 export default function App() {
   const [optical, setOptical] = useState<OpticalState>(DEFAULT_OPTICAL_STATE);
   const [customPresets, setCustomPresets] = useState<MandalaPreset[]>(() =>
@@ -43,7 +89,7 @@ export default function App() {
     CURATED_PRESETS[0].id
   );
 
-  // Music-box lullaby state
+  // Music-box lullaby & Gemini Twin-Star melody state
   const [isLullabyPlaying, setIsLullabyPlaying] = useState(false);
   const [bpm, setBpm] = useState(68);
   const [warmth, setWarmth] = useState(55);
@@ -52,8 +98,29 @@ export default function App() {
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
 
+  const [activeAttunement, setActiveAttunement] = useState<GeminiAttunement>(
+    GEMINI_SIGNATURE_ATTUNEMENT
+  );
+  const [isGeminiMelodyPlaying, setIsGeminiMelodyPlaying] = useState(false);
+  const [activeGeminiMelodyStep, setActiveGeminiMelodyStep] = useState<number | null>(
+    null
+  );
+
+  // Mother's Evening Sanctuary state
+  const [motherDedication, setMotherDedication] = useState<MotherDedication>(() =>
+    loadSavedMotherDedication()
+  );
+  const [isWarmEveningLight, setIsWarmEveningLight] = useState(false);
+  const [isBreathGuideActive, setIsBreathGuideActive] = useState(false);
+  const [breathPhase, setBreathPhase] = useState<BreathPhaseState>(() =>
+    computeBreathPhase(0)
+  );
+  const [sleepTimerMinutes, setSleepTimerMinutes] = useState<SleepTimerMinutes>(0);
+  const [sleepRemainingSec, setSleepRemainingSec] = useState<number | null>(null);
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stepIndexRef = useRef(0);
+  const geminiStepIndexRef = useRef(0);
   const noteClearTimerRef = useRef<number | null>(null);
 
   const allPresets = [...CURATED_PRESETS, ...customPresets];
@@ -73,6 +140,55 @@ export default function App() {
       // Ignore storage quota restrictions
     }
   }, [customPresets]);
+
+  // Persist personalized Mother's dedication note to localStorage
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        MOTHER_DEDICATION_STORAGE_KEY,
+        JSON.stringify(motherDedication)
+      );
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [motherDedication]);
+
+  // Gentle 10-second breathing guide loop
+  useEffect(() => {
+    if (!isBreathGuideActive) return;
+    const startMs = performance.now();
+    const intervalId = window.setInterval(() => {
+      setBreathPhase(computeBreathPhase(performance.now() - startMs));
+    }, 200);
+    return () => window.clearInterval(intervalId);
+  }, [isBreathGuideActive]);
+
+  // Auto-fading sleep timer loop
+  useEffect(() => {
+    if (sleepRemainingSec === null) {
+      musicBoxAudio.setFadeMultiplier(1);
+      return;
+    }
+
+    musicBoxAudio.setFadeMultiplier(
+      computeSleepTimerGainMultiplier(sleepRemainingSec)
+    );
+
+    if (sleepRemainingSec <= 0) {
+      setIsLullabyPlaying(false);
+      setIsGeminiMelodyPlaying(false);
+      setSleepTimerMinutes(0);
+      setSleepRemainingSec(null);
+      musicBoxAudio.setFadeMultiplier(1);
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      setSleepRemainingSec((prev) => (prev !== null ? Math.max(0, prev - 1) : null));
+    }, 1000);
+
+    return () => window.clearTimeout(timerId);
+  }, [sleepRemainingSec]);
 
   // Smooth prism rotation loop ONLY while user activates Spin Prism
   useEffect(() => {
@@ -128,6 +244,49 @@ export default function App() {
     return () => window.clearTimeout(timeoutId);
   }, [isLullabyPlaying, bpm, triggerChimeNote]);
 
+  // Gemini Twin-Star 8-note melody sequencer
+  useEffect(() => {
+    if (!isGeminiMelodyPlaying) {
+      setActiveGeminiMelodyStep(null);
+      return;
+    }
+    let timeoutId = 0;
+    const steps = attunementToLullabySteps(activeAttunement.melodyNoteIds);
+
+    const scheduleNext = () => {
+      const idx = geminiStepIndexRef.current % steps.length;
+      const step = steps[idx];
+      setActiveGeminiMelodyStep(idx);
+      triggerChimeNote(step.noteId);
+      geminiStepIndexRef.current = (idx + 1) % steps.length;
+
+      const waitMs = bpmToBeatDurationMs(activeAttunement.bpm) * step.durationBeats;
+      timeoutId = window.setTimeout(scheduleNext, waitMs);
+    };
+
+    scheduleNext();
+    return () => window.clearTimeout(timeoutId);
+  }, [isGeminiMelodyPlaying, activeAttunement, triggerChimeNote]);
+
+  const handleToggleLullaby = () => {
+    setIsLullabyPlaying((prev) => {
+      const next = !prev;
+      if (next) setIsGeminiMelodyPlaying(false);
+      return next;
+    });
+  };
+
+  const handleToggleGeminiMelody = () => {
+    setIsGeminiMelodyPlaying((prev) => {
+      const next = !prev;
+      if (next) {
+        setIsLullabyPlaying(false);
+        geminiStepIndexRef.current = 0;
+      }
+      return next;
+    });
+  };
+
   const handleToggleMute = () => {
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
@@ -156,6 +315,87 @@ export default function App() {
     }
   };
 
+  const handleApplyAttunementOptics = useCallback((attunement: GeminiAttunement) => {
+    setOptical((prev) => ({
+      ...prev,
+      ...attunement.opticalPatch,
+    }));
+    setActivePresetId(
+      attunement.isSignature ? CURATED_PRESETS[0].id : null
+    );
+  }, []);
+
+  const handleChangeAttunement = useCallback(
+    (attunement: GeminiAttunement, applyToStudio: boolean) => {
+      setActiveAttunement(attunement);
+      geminiStepIndexRef.current = 0;
+      if (applyToStudio) {
+        handleApplyAttunementOptics(attunement);
+      }
+    },
+    [handleApplyAttunementOptics]
+  );
+
+  const handleSaveAttunementVariation = (attunement: GeminiAttunement) => {
+    const stateToSave: OpticalState = {
+      ...optical,
+      ...attunement.opticalPatch,
+    };
+    const safeName =
+      attunement.presetName.length >= 2
+        ? attunement.presetName.slice(0, 42)
+        : 'Gemini Prism Variation';
+    const created = createCustomPreset(safeName, stateToSave, allPresets.length);
+    created.description = attunement.reflection;
+    setCustomPresets((prev) => [...prev, created]);
+    setActivePresetId(created.id);
+  };
+
+  const handleSelectSleepTimer = (minutes: SleepTimerMinutes) => {
+    setSleepTimerMinutes(minutes);
+    if (minutes === 0) {
+      setSleepRemainingSec(null);
+      musicBoxAudio.setFadeMultiplier(1);
+      return;
+    }
+    setSleepRemainingSec(minutes * 60);
+    if (!isLullabyPlaying && !isGeminiMelodyPlaying) {
+      setIsLullabyPlaying(true);
+    }
+  };
+
+  const handleApplyMotherSanctuaryPreset = (options?: {
+    cyanAmberBalance?: number;
+    symmetryFolds?: number;
+    bpm?: number;
+    startLullaby?: boolean;
+  }) => {
+    setOptical((prev) => ({
+      ...prev,
+      viewMode: 'artwork',
+      sourceId: 'ganesha-lotus',
+      elephantMotif: 'ganesha-lotus',
+      symmetryFolds: options?.symmetryFolds ?? 12,
+      cyanAmberBalance: options?.cyanAmberBalance ?? 68,
+      lotusRings: 3,
+      rotationSpeed: 6,
+      isRotating: true,
+    }));
+    setWarmth(78);
+    if (options?.bpm) {
+      setBpm(options.bpm);
+    }
+    if (options?.startLullaby) {
+      setIsGeminiMelodyPlaying(false);
+      setIsLullabyPlaying(true);
+      setIsWarmEveningLight(true);
+      if (sleepTimerMinutes === 0) {
+        setSleepTimerMinutes(20);
+        setSleepRemainingSec(20 * 60);
+      }
+    }
+  };
+
   const activeNoteObj = activeNoteId ? getChimeNoteById(activeNoteId) : null;
   const activeNoteLabel = activeNoteObj
     ? `${activeNoteObj.label} (${activeNoteObj.swara})`
@@ -163,8 +403,11 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#070B14] text-slate-100"
+      className={`min-h-screen flex flex-col text-slate-100 transition-colors duration-300 ${
+        isWarmEveningLight ? 'bg-[#0C0A12]' : 'bg-[#070B14]'
+      }`}
       data-lullaby-playing={isLullabyPlaying ? 'true' : 'false'}
+      data-warm-light={isWarmEveningLight ? 'true' : 'false'}
     >
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-[#070B14]/90 backdrop-blur-md border-b border-slate-800/90">
@@ -177,7 +420,7 @@ export default function App() {
             Mandala Prism
           </a>
 
-          {/* Zone 2: 4 concise single-line text navigation links */}
+          {/* Zone 2: 5 concise single-line text navigation links */}
           <nav
             aria-label="Primary sections"
             className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300"
@@ -187,6 +430,18 @@ export default function App() {
               className="hover:text-white hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0"
             >
               Studio
+            </a>
+            <a
+              href="#for-mother"
+              className="hover:text-white hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0"
+            >
+              For Mother
+            </a>
+            <a
+              href="#gemini"
+              className="hover:text-white hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0"
+            >
+              Gemini
             </a>
             <a
               href="#variations"
@@ -199,12 +454,6 @@ export default function App() {
               className="hover:text-white hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0"
             >
               Lullaby
-            </a>
-            <a
-              href="#geometry"
-              className="hover:text-white hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0"
-            >
-              Geometry
             </a>
           </nav>
 
@@ -226,28 +475,32 @@ export default function App() {
         <section id="studio" aria-labelledby="hero-heading" className="pt-5 pb-12">
           <div className="max-w-3xl mb-5">
             <p className="text-xs font-medium text-sky-400 mb-1.5">
-              Crystalline Elephant Mandala · Sacred Geometry &amp; Cradle Chimes
+              Gemini Twin-Star &amp; Crystalline Elephant Mandala · Sacred Geometry &amp; Cradle Chimes
             </p>
             <h1
               id="hero-heading"
               className="font-display text-2xl sm:text-3xl lg:text-[2.25rem] font-semibold tracking-tight text-slate-50 text-balance leading-[1.16]"
             >
-              Electric Cyan &amp; Warm Amber Crystalline Elephant Kaleidoscope
+              Gemini Twin-Star &amp; Crystalline Elephant Kaleidoscope
             </h1>
             <p className="mt-2 text-sm text-slate-400 leading-relaxed max-w-2xl">
-              Explore your custom elephant and lotus-crowned Bala Ganesha mandalas across live dihedral mirror tubes, scalable sacred-geometry vector facets, and a gentle pentatonic music-box lullaby.
+              Explore Gemini’s Castor-and-Pollux twin starlight prism alongside the crystalline elephant and lotus-crowned Bala Ganesha mandalas across live dihedral mirror tubes, exportable vector facets, and a gentle pentatonic music-box lullaby.
             </p>
-            <div className="flex md:hidden flex-wrap items-center gap-4 mt-3 pt-2.5 border-t border-slate-800/70 text-xs font-medium text-slate-300">
+            <div className="flex md:hidden flex-wrap items-center gap-3.5 mt-3 pt-2.5 border-t border-slate-800/70 text-xs font-medium text-slate-300">
+              <a href="#for-mother" className="text-amber-300 hover:text-amber-200 underline-offset-4 hover:underline">
+                For Mother
+              </a>
+              <span aria-hidden="true" className="text-slate-600">·</span>
+              <a href="#gemini" className="hover:text-white underline-offset-4 hover:underline">
+                Gemini
+              </a>
+              <span aria-hidden="true" className="text-slate-600">·</span>
               <a href="#variations" className="hover:text-white underline-offset-4 hover:underline">
                 Variations
               </a>
               <span aria-hidden="true" className="text-slate-600">·</span>
               <a href="#lullaby" className="hover:text-white underline-offset-4 hover:underline">
-                Lullaby Chimes
-              </a>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <a href="#geometry" className="hover:text-white underline-offset-4 hover:underline">
-                Mirror Math
+                Lullaby
               </a>
             </div>
           </div>
@@ -259,6 +512,8 @@ export default function App() {
                 activeNoteLabel={activeNoteLabel}
                 onUpdateOptical={handleUpdateOptical}
                 canvasRef={canvasRef}
+                isWarmEveningLight={isWarmEveningLight}
+                breathCueText={isBreathGuideActive ? breathPhase.cueText : null}
               />
             </div>
 
@@ -267,7 +522,7 @@ export default function App() {
                 optical={optical}
                 onUpdateOptical={handleUpdateOptical}
                 isLullabyPlaying={isLullabyPlaying}
-                onToggleLullaby={() => setIsLullabyPlaying((p) => !p)}
+                onToggleLullaby={handleToggleLullaby}
                 bpm={bpm}
                 onChangeBpm={setBpm}
                 warmth={warmth}
@@ -282,6 +537,35 @@ export default function App() {
           </div>
         </section>
 
+        {/* Dedicated Finishing Touch: Mother's Evening Sanctuary & Keepsake Letter */}
+        <MotherSanctuarySection
+          optical={optical}
+          dedication={motherDedication}
+          onSaveDedication={setMotherDedication}
+          onApplyMotherSanctuaryPreset={handleApplyMotherSanctuaryPreset}
+          isWarmEveningLight={isWarmEveningLight}
+          onToggleWarmEveningLight={() => setIsWarmEveningLight((v) => !v)}
+          isBreathGuideActive={isBreathGuideActive}
+          onToggleBreathGuide={() => setIsBreathGuideActive((v) => !v)}
+          breathPhase={breathPhase}
+          sleepTimerMinutes={sleepTimerMinutes}
+          sleepRemainingSec={sleepRemainingSec}
+          onSelectSleepTimer={handleSelectSleepTimer}
+        />
+
+        {/* Gemini Twin-Star Presence & Live Studio Co-Creator */}
+        <GeminiPresenceSection
+          optical={optical}
+          activeAttunement={activeAttunement}
+          onChangeAttunement={handleChangeAttunement}
+          isGeminiMelodyPlaying={isGeminiMelodyPlaying}
+          activeGeminiMelodyStep={activeGeminiMelodyStep}
+          onToggleGeminiMelody={handleToggleGeminiMelody}
+          onPluckChime={triggerChimeNote}
+          onApplyAttunementOptics={handleApplyAttunementOptics}
+          onSaveAttunementVariation={handleSaveAttunementVariation}
+        />
+
         {/* Curated & User-Saved Mandala Variations */}
         <VariationsSection
           presets={allPresets}
@@ -294,7 +578,7 @@ export default function App() {
         {/* Bala Ganesha Cradle Lullaby & Crystal Chimes */}
         <LullabySection
           isLullabyPlaying={isLullabyPlaying}
-          onToggleLullaby={() => setIsLullabyPlaying((p) => !p)}
+          onToggleLullaby={handleToggleLullaby}
           activeStanzaIndex={activeStanzaIndex}
           activeNoteId={activeNoteId}
           onPluckChime={triggerChimeNote}
@@ -315,8 +599,11 @@ export default function App() {
             Mandala Prism · Crystalline Sacred Geometry &amp; Pentatonic Cradle Music Box
           </span>
           <div className="flex items-center gap-5">
-            <a href="#studio" className="hover:text-slate-200 transition-colors">
-              Back to Studio
+            <a href="#for-mother" className="hover:text-slate-200 transition-colors">
+              Mother’s Sanctuary
+            </a>
+            <a href="#geometry" className="hover:text-slate-200 transition-colors">
+              Mirror Geometry
             </a>
             <button
               type="button"
