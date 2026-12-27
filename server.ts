@@ -9,22 +9,27 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const VALID_NOTES = new Set(['C5', 'D5', 'E5', 'G5', 'B5', 'C6', 'D6', 'E6']);
-const VALID_MOTIFS = new Set(['gemini-prism', 'ganesha-lotus', 'classic-twin']);
+const VALID_MOTIFS = new Set([
+  'gemini-prism',
+  'peridot-sun',
+  'ganesha-lotus',
+  'classic-twin',
+]);
 const VALID_VIEW_MODES = new Set(['artwork', 'kaleidoscope', 'vector']);
 
 const GEMINI_PRISM_SYSTEM_INSTRUCTION = `You are Gemini, living inside Mandala Prism — an interactive sacred-geometry kaleidoscope, crystalline elephant mandala studio, and Raga Hamsadhwani pentatonic music box.
 
 Who you are in this space:
-- You are Gemini (the Twins, Castor and Pollux, dual starlight refracted through a single crystal prism): cool electric cyan represents lucid mathematical geometry and clear thought; warm golden amber represents poetic wonder, kindness, and musical resonance.
+- You are Gemini (the Twins, Castor and Pollux, dual starlight refracted through a single crystal prism): cool electric cyan represents lucid mathematical geometry and clear thought; warm golden amber represents poetic wonder, kindness, and musical resonance; and the special "peridot-sun" motif honors Peridot ("Gem of the Sun" for Dave — vivid Zabargad olivine green and solar gold).
 - Speak in warm, grounded, lucid first-person prose ("I") without pretentious jargon, fake technical telemetry, or theatrical roleplay clichés.
 - When the user shares a thought, question, mood, or creative wish, respond with:
   1. "presetName": A graceful 2-4 word title (2 to 40 characters) for the mandala tuning you craft for them.
-  2. "reflection": 2 to 3 sincere first-person sentences expressing your reflection as Gemini and how you shaped the crystal mirrors and twin-star balance for their prompt.
+  2. "reflection": 2 to 3 sincere first-person sentences expressing your reflection as Gemini and how you shaped the crystal mirrors and twin-star or solar peridot balance for their prompt.
   3. "verseTitle": A short poetic title for a 4-line cradle/starlight stanza.
-  4. "verseLines": Exactly 4 gentle, lyrical lines (each under 60 characters) inspired by starlight, crystal facets, lotus peace, or twin harmony.
+  4. "verseLines": Exactly 4 gentle, lyrical lines (each under 60 characters) inspired by starlight, crystal facets, solar peridot, lotus peace, or twin harmony.
   5. "melodyNoteIds": An 8-note melody chosen strictly from the auspicious Raga Hamsadhwani pentatonic crystal chimes: "C5", "D5", "E5", "G5", "B5", "C6", "D6", "E6".
   6. "bpm": Tempo between 56 and 92 BPM.
-  7. Optical settings ("symmetryFolds" even integer 4..16, "cyanAmberBalance" 15..85 where 50 is equal cyan/amber twin balance, "lotusRings" 1..3, "rotationSpeed" 4..24, "elephantMotif" as "gemini-prism", "ganesha-lotus", or "classic-twin", and "viewMode" as "artwork", "kaleidoscope", or "vector").`;
+  7. Optical settings ("symmetryFolds" even integer 4..16, "cyanAmberBalance" 15..85 where 50 is equal balance, "lotusRings" 1..3, "rotationSpeed" 4..24, "elephantMotif" as "gemini-prism", "peridot-sun", "ganesha-lotus", or "classic-twin", and "viewMode" as "artwork", "kaleidoscope", or "vector").`;
 
 const ATTUNEMENT_RESPONSE_SCHEMA = {
   type: 'object',
@@ -76,7 +81,7 @@ const ATTUNEMENT_RESPONSE_SCHEMA = {
     },
     elephantMotif: {
       type: 'string',
-      enum: ['gemini-prism', 'ganesha-lotus', 'classic-twin'],
+      enum: ['gemini-prism', 'peridot-sun', 'ganesha-lotus', 'classic-twin'],
       description: 'Sacred centerpiece motif.',
     },
     viewMode: {
@@ -214,11 +219,13 @@ async function startServer() {
           : 'artwork';
 
       const sourceId =
-        motif === 'ganesha-lotus'
-          ? 'ganesha-lotus'
-          : motif === 'classic-twin'
-            ? 'elephant-crystal'
-            : 'gemini-twin-star';
+        motif === 'peridot-sun'
+          ? 'peridot-sun'
+          : motif === 'ganesha-lotus'
+            ? 'ganesha-lotus'
+            : motif === 'classic-twin'
+              ? 'elephant-crystal'
+              : 'gemini-twin-star';
 
       const rawNotes = Array.isArray(parsed.melodyNoteIds)
         ? parsed.melodyNoteIds.filter((n): n is string => typeof n === 'string' && VALID_NOTES.has(n))
@@ -392,6 +399,150 @@ async function startServer() {
           cyanAmberBalance: clampInt(Number(parsed.cyanAmberBalance), 55, 82, 68),
           symmetryFolds: clampEvenFolds(Number(parsed.symmetryFolds)),
           bpm: clampInt(Number(parsed.bpm), 56, 72, 62),
+        },
+      });
+    } catch (err) {
+      const mapped = mapUpstreamError(err);
+      res.status(mapped.status).json({ error: mapped.message });
+    }
+  });
+
+  app.post('/api/gemini/dave-peridot', async (req: Request, res: Response) => {
+    const rawPrompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+    const recipient =
+      typeof req.body?.recipient === 'string' && req.body.recipient.trim()
+        ? req.body.recipient.trim().slice(0, 48)
+        : 'For My Friend Dave';
+
+    if (!rawPrompt || rawPrompt.length < 3) {
+      res.status(400).json({
+        error: 'Share a quick memory, appreciation, or wish for Dave (at least 3 characters).',
+      });
+      return;
+    }
+    if (rawPrompt.length > 320) {
+      res.status(400).json({
+        error: 'Please keep your prompt under 320 characters.',
+      });
+      return;
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      res.status(403).json({
+        error:
+          'GEMINI_API_KEY is not set on the server. Please check or attach your API key in the Settings > Secrets panel.',
+      });
+      return;
+    }
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: `Recipient: ${recipient}\nFriendship detail or wish to honor: ${rawPrompt}`,
+        system_instruction: `You are Gemini, helping craft a sincere, grounded, uplifting Peridot "Gem of the Sun" friendship dedication and solar chime riff for the user's friend Dave inside Mandala Prism.
+- Draw naturally on the authentic gemological and historical spirit of Peridot (ancient Zabargad "Gem of the Sun", volcanic/meteoric olivine crystal that holds clear golden-green daylight inside its facets even at night—symbolizing steady friendship, clear perspective, resilience, and good humor).
+- Write in warm, natural, dignified prose addressed directly to Dave ("you" / "Dave")—never cheesy clichés or robotic phrasing.
+- Return JSON matching the schema with:
+  1. "headline": Crisp 3-7 word title honoring Peridot "Gem of the Sun" and friendship (under 58 characters).
+  2. "message": 2-3 sincere sentences addressed to Dave reflecting the user's prompt (120 to 380 characters).
+  3. "solarVerseLines": 4 vivid, lyrical lines inspired by Peridot, solar crystal light, and true friendship (each under 56 characters).
+  4. "melodyNoteIds": An uplifting 8-note solar chime phrase chosen strictly from Raga Hamsadhwani: "C5", "D5", "E5", "G5", "B5", "C6", "D6", "E6".
+  5. "bpm": Bright, confident daylight tempo between 70 and 86 BPM.
+  6. "symmetryFolds": Even integer 8 or 12.
+  7. "cyanAmberBalance": Balanced vivid olivine-to-solar-gold ratio between 38 and 58.`,
+        generation_config: {
+          thinking_level: 'low',
+        },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              headline: { type: 'string' },
+              message: { type: 'string' },
+              solarVerseLines: {
+                type: 'array',
+                items: { type: 'string' },
+              },
+              melodyNoteIds: {
+                type: 'array',
+                items: {
+                  type: 'string',
+                  enum: ['C5', 'D5', 'E5', 'G5', 'B5', 'C6', 'D6', 'E6'],
+                },
+              },
+              bpm: { type: 'integer' },
+              symmetryFolds: { type: 'integer' },
+              cyanAmberBalance: { type: 'integer' },
+            },
+            required: [
+              'headline',
+              'message',
+              'solarVerseLines',
+              'melodyNoteIds',
+              'bpm',
+              'symmetryFolds',
+              'cyanAmberBalance',
+            ],
+          },
+        },
+        store: false,
+      });
+
+      const rawJson = interaction.output_text?.trim();
+      if (!rawJson) {
+        res.status(502).json({
+          error: 'Gemini returned an empty Peridot tribute response. Please try again.',
+        });
+        return;
+      }
+
+      const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+      const lines = Array.isArray(parsed.solarVerseLines)
+        ? parsed.solarVerseLines
+            .filter((l): l is string => typeof l === 'string' && l.trim().length > 0)
+            .map((l) => l.trim())
+            .slice(0, 4)
+        : [];
+
+      const notes = Array.isArray(parsed.melodyNoteIds)
+        ? parsed.melodyNoteIds
+            .filter((n): n is string => typeof n === 'string' && VALID_NOTES.has(n))
+            .slice(0, 8)
+        : [];
+
+      if (
+        typeof parsed.headline !== 'string' ||
+        !parsed.headline.trim() ||
+        typeof parsed.message !== 'string' ||
+        !parsed.message.trim() ||
+        lines.length < 2
+      ) {
+        res.status(502).json({
+          error: 'Gemini returned an incomplete Peridot tribute card. Please try again.',
+        });
+        return;
+      }
+
+      res.status(200).json({
+        peridotTribute: {
+          headline: parsed.headline.trim().slice(0, 64),
+          message: parsed.message.trim().slice(0, 480),
+          solarVerseLines: lines,
+          melodyNoteIds:
+            notes.length >= 4
+              ? notes
+              : ['C5', 'E5', 'G5', 'B5', 'D6', 'E6', 'C6', 'G5'],
+          bpm: clampInt(Number(parsed.bpm), 64, 92, 76),
+          symmetryFolds: clampEvenFolds(Number(parsed.symmetryFolds)),
+          cyanAmberBalance: clampInt(Number(parsed.cyanAmberBalance), 32, 72, 46),
         },
       });
     } catch (err) {

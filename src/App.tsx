@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ControlDeck } from './components/ControlDeck';
+import { DavePeridotSection } from './components/DavePeridotSection';
 import { ExportModal } from './components/ExportModal';
 import { GeminiPresenceSection } from './components/GeminiPresenceSection';
 import { GeometryStagesSection } from './components/GeometryStagesSection';
@@ -14,12 +15,15 @@ import { MotherSanctuarySection } from './components/MotherSanctuarySection';
 import { VariationsSection } from './components/VariationsSection';
 import {
   BreathPhaseState,
+  DavePeridotTribute,
   GeminiAttunement,
   MandalaPreset,
   MotherDedication,
   OpticalState,
   SleepTimerMinutes,
+  ViewMode,
 } from './types/mandala';
+import { DEFAULT_DAVE_PERIDOT_TRIBUTE } from './utils/davePeridot';
 import {
   GEMINI_SIGNATURE_ATTUNEMENT,
   attunementToLullabySteps,
@@ -41,6 +45,7 @@ import { musicBoxAudio } from './utils/musicBoxAudio';
 
 const CUSTOM_PRESETS_STORAGE_KEY = 'mandala_prism_saved_variations_v1';
 const MOTHER_DEDICATION_STORAGE_KEY = 'mandala_prism_mother_dedication_v1';
+const DAVE_PERIDOT_STORAGE_KEY = 'mandala_prism_dave_peridot_v1';
 
 function loadSavedCustomPresets(): MandalaPreset[] {
   try {
@@ -77,6 +82,39 @@ function loadSavedMotherDedication(): MotherDedication {
     return DEFAULT_MOTHER_DEDICATION;
   } catch {
     return DEFAULT_MOTHER_DEDICATION;
+  }
+}
+
+function loadSavedDavePeridotTribute(): DavePeridotTribute {
+  try {
+    const raw = window.localStorage.getItem(DAVE_PERIDOT_STORAGE_KEY);
+    if (!raw) return DEFAULT_DAVE_PERIDOT_TRIBUTE;
+    const parsed = JSON.parse(raw) as Partial<DavePeridotTribute>;
+    if (
+      parsed &&
+      typeof parsed.recipient === 'string' &&
+      typeof parsed.headline === 'string' &&
+      typeof parsed.message === 'string' &&
+      typeof parsed.signature === 'string' &&
+      Array.isArray(parsed.solarVerseLines) &&
+      Array.isArray(parsed.melodyNoteIds)
+    ) {
+      return {
+        recipient: parsed.recipient,
+        headline: parsed.headline,
+        message: parsed.message,
+        solarVerseLines: parsed.solarVerseLines,
+        melodyNoteIds: parsed.melodyNoteIds,
+        bpm:
+          typeof parsed.bpm === 'number' && Number.isFinite(parsed.bpm)
+            ? parsed.bpm
+            : DEFAULT_DAVE_PERIDOT_TRIBUTE.bpm,
+        signature: parsed.signature,
+      };
+    }
+    return DEFAULT_DAVE_PERIDOT_TRIBUTE;
+  } catch {
+    return DEFAULT_DAVE_PERIDOT_TRIBUTE;
   }
 }
 
@@ -118,9 +156,19 @@ export default function App() {
   const [sleepTimerMinutes, setSleepTimerMinutes] = useState<SleepTimerMinutes>(0);
   const [sleepRemainingSec, setSleepRemainingSec] = useState<number | null>(null);
 
+  // Dave's Peridot "Gem of the Sun" state
+  const [daveTribute, setDaveTribute] = useState<DavePeridotTribute>(() =>
+    loadSavedDavePeridotTribute()
+  );
+  const [isDaveMelodyPlaying, setIsDaveMelodyPlaying] = useState(false);
+  const [activeDaveMelodyStep, setActiveDaveMelodyStep] = useState<number | null>(
+    null
+  );
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stepIndexRef = useRef(0);
   const geminiStepIndexRef = useRef(0);
+  const daveStepIndexRef = useRef(0);
   const noteClearTimerRef = useRef<number | null>(null);
 
   const allPresets = [...CURATED_PRESETS, ...customPresets];
@@ -153,6 +201,18 @@ export default function App() {
     }
   }, [motherDedication]);
 
+  // Persist Dave's Peridot "Gem of the Sun" dedication to localStorage
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        DAVE_PERIDOT_STORAGE_KEY,
+        JSON.stringify(daveTribute)
+      );
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [daveTribute]);
+
   // Gentle 10-second breathing guide loop
   useEffect(() => {
     if (!isBreathGuideActive) return;
@@ -177,6 +237,7 @@ export default function App() {
     if (sleepRemainingSec <= 0) {
       setIsLullabyPlaying(false);
       setIsGeminiMelodyPlaying(false);
+      setIsDaveMelodyPlaying(false);
       setSleepTimerMinutes(0);
       setSleepRemainingSec(null);
       musicBoxAudio.setFadeMultiplier(1);
@@ -268,10 +329,37 @@ export default function App() {
     return () => window.clearTimeout(timeoutId);
   }, [isGeminiMelodyPlaying, activeAttunement, triggerChimeNote]);
 
+  // Dave's Peridot 8-note Solar Chime Riff sequencer
+  useEffect(() => {
+    if (!isDaveMelodyPlaying) {
+      setActiveDaveMelodyStep(null);
+      return;
+    }
+    let timeoutId = 0;
+    const steps = attunementToLullabySteps(daveTribute.melodyNoteIds);
+
+    const scheduleNext = () => {
+      const idx = daveStepIndexRef.current % steps.length;
+      const step = steps[idx];
+      setActiveDaveMelodyStep(idx);
+      triggerChimeNote(step.noteId);
+      daveStepIndexRef.current = (idx + 1) % steps.length;
+
+      const waitMs = bpmToBeatDurationMs(daveTribute.bpm) * step.durationBeats;
+      timeoutId = window.setTimeout(scheduleNext, waitMs);
+    };
+
+    scheduleNext();
+    return () => window.clearTimeout(timeoutId);
+  }, [isDaveMelodyPlaying, daveTribute, triggerChimeNote]);
+
   const handleToggleLullaby = () => {
     setIsLullabyPlaying((prev) => {
       const next = !prev;
-      if (next) setIsGeminiMelodyPlaying(false);
+      if (next) {
+        setIsGeminiMelodyPlaying(false);
+        setIsDaveMelodyPlaying(false);
+      }
       return next;
     });
   };
@@ -281,7 +369,20 @@ export default function App() {
       const next = !prev;
       if (next) {
         setIsLullabyPlaying(false);
+        setIsDaveMelodyPlaying(false);
         geminiStepIndexRef.current = 0;
+      }
+      return next;
+    });
+  };
+
+  const handleToggleDaveMelody = () => {
+    setIsDaveMelodyPlaying((prev) => {
+      const next = !prev;
+      if (next) {
+        setIsLullabyPlaying(false);
+        setIsGeminiMelodyPlaying(false);
+        daveStepIndexRef.current = 0;
       }
       return next;
     });
@@ -387,6 +488,7 @@ export default function App() {
     }
     if (options?.startLullaby) {
       setIsGeminiMelodyPlaying(false);
+      setIsDaveMelodyPlaying(false);
       setIsLullabyPlaying(true);
       setIsWarmEveningLight(true);
       if (sleepTimerMinutes === 0) {
@@ -394,6 +496,28 @@ export default function App() {
         setSleepRemainingSec(20 * 60);
       }
     }
+  };
+
+  const handleApplyDavePeridotOptics = (options?: {
+    viewMode?: ViewMode;
+    symmetryFolds?: number;
+    cyanAmberBalance?: number;
+    startSpin?: boolean;
+  }) => {
+    setOptical((prev) => ({
+      ...prev,
+      viewMode: options?.viewMode ?? 'artwork',
+      sourceId: 'peridot-sun',
+      elephantMotif: 'peridot-sun',
+      symmetryFolds: options?.symmetryFolds ?? 8,
+      cyanAmberBalance: options?.cyanAmberBalance ?? 46,
+      lotusRings: 3,
+      rotationSpeed: 10,
+      isRotating: options?.startSpin ?? prev.isRotating,
+    }));
+    setActivePresetId('preset-peridot-dave');
+    setIsWarmEveningLight(false);
+    setWarmth(45);
   };
 
   const activeNoteObj = activeNoteId ? getChimeNoteById(activeNoteId) : null;
@@ -438,6 +562,12 @@ export default function App() {
               For Mother
             </a>
             <a
+              href="#for-dave"
+              className="hover:text-white hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0"
+            >
+              For Dave
+            </a>
+            <a
               href="#gemini"
               className="hover:text-white hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0"
             >
@@ -448,12 +578,6 @@ export default function App() {
               className="hover:text-white hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0"
             >
               Variations
-            </a>
-            <a
-              href="#lullaby"
-              className="hover:text-white hover:underline underline-offset-8 transition-colors whitespace-nowrap shrink-0"
-            >
-              Lullaby
             </a>
           </nav>
 
@@ -484,11 +608,15 @@ export default function App() {
               Gemini Twin-Star &amp; Crystalline Elephant Kaleidoscope
             </h1>
             <p className="mt-2 text-sm text-slate-400 leading-relaxed max-w-2xl">
-              Explore Gemini’s Castor-and-Pollux twin starlight prism alongside the crystalline elephant and lotus-crowned Bala Ganesha mandalas across live dihedral mirror tubes, exportable vector facets, and a gentle pentatonic music-box lullaby.
+              Explore Gemini’s Castor-and-Pollux twin starlight prism, Dave’s Peridot &ldquo;Gem of the Sun&rdquo; solar olivine edition, and the lotus-crowned Bala Ganesha sanctuary across live dihedral mirror tubes, exportable vector facets, and pentatonic music-box chimes.
             </p>
             <div className="flex md:hidden flex-wrap items-center gap-3.5 mt-3 pt-2.5 border-t border-slate-800/70 text-xs font-medium text-slate-300">
               <a href="#for-mother" className="text-amber-300 hover:text-amber-200 underline-offset-4 hover:underline">
                 For Mother
+              </a>
+              <span aria-hidden="true" className="text-slate-600">·</span>
+              <a href="#for-dave" className="text-lime-300 hover:text-lime-200 underline-offset-4 hover:underline">
+                For Dave
               </a>
               <span aria-hidden="true" className="text-slate-600">·</span>
               <a href="#gemini" className="hover:text-white underline-offset-4 hover:underline">
@@ -553,6 +681,18 @@ export default function App() {
           onSelectSleepTimer={handleSelectSleepTimer}
         />
 
+        {/* Dave's Peridot "Gem of the Sun" Solar Olivine Edition */}
+        <DavePeridotSection
+          optical={optical}
+          tribute={daveTribute}
+          onSaveTribute={setDaveTribute}
+          onApplyDavePeridotOptics={handleApplyDavePeridotOptics}
+          isDaveMelodyPlaying={isDaveMelodyPlaying}
+          activeDaveMelodyStep={activeDaveMelodyStep}
+          onToggleDaveMelody={handleToggleDaveMelody}
+          onPluckChime={triggerChimeNote}
+        />
+
         {/* Gemini Twin-Star Presence & Live Studio Co-Creator */}
         <GeminiPresenceSection
           optical={optical}
@@ -598,9 +738,15 @@ export default function App() {
           <span>
             Mandala Prism · Crystalline Sacred Geometry &amp; Pentatonic Cradle Music Box
           </span>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
             <a href="#for-mother" className="hover:text-slate-200 transition-colors">
               Mother’s Sanctuary
+            </a>
+            <a href="#for-dave" className="hover:text-slate-200 transition-colors">
+              For Dave (Peridot)
+            </a>
+            <a href="#lullaby" className="hover:text-slate-200 transition-colors">
+              Cradle Lullaby
             </a>
             <a href="#geometry" className="hover:text-slate-200 transition-colors">
               Mirror Geometry

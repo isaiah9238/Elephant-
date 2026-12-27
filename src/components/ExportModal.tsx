@@ -127,8 +127,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               Export Mandala Artwork
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Dihedral D{folds} · Cyan {100 - optical.cyanAmberBalance}% / Amber{' '}
-              {optical.cyanAmberBalance}%
+              Dihedral D{folds} ·{' '}
+              {optical.sourceId === 'peridot-sun' ||
+              optical.elephantMotif === 'peridot-sun'
+                ? `Peridot ${100 - optical.cyanAmberBalance}% / Solar Gold ${optical.cyanAmberBalance}%`
+                : `Cyan ${100 - optical.cyanAmberBalance}% / Amber ${optical.cyanAmberBalance}%`}
             </p>
           </div>
           <button

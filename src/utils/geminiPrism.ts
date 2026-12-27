@@ -10,12 +10,14 @@ import { CHIME_SCALE, normalizeEvenFolds } from './kaleidoscopeMath';
 const VALID_NOTE_IDS = new Set(CHIME_SCALE.map((n) => n.id));
 const VALID_MOTIFS = new Set<ElephantMotif>([
   'gemini-prism',
+  'peridot-sun',
   'ganesha-lotus',
   'classic-twin',
 ]);
 const VALID_VIEWS = new Set<ViewMode>(['artwork', 'kaleidoscope', 'vector', 'compare']);
 const VALID_SOURCES = new Set<SourcePlateId>([
   'gemini-twin-star',
+  'peridot-sun',
   'elephant-crystal',
   'ganesha-lotus',
   'diamond-reference',
@@ -139,11 +141,13 @@ export function sanitizeGeminiAttunementPayload(
       : 'artwork';
 
   const inferredSource: SourcePlateId =
-    motif === 'ganesha-lotus'
-      ? 'ganesha-lotus'
-      : motif === 'classic-twin'
-        ? 'elephant-crystal'
-        : 'gemini-twin-star';
+    motif === 'peridot-sun'
+      ? 'peridot-sun'
+      : motif === 'ganesha-lotus'
+        ? 'ganesha-lotus'
+        : motif === 'classic-twin'
+          ? 'elephant-crystal'
+          : 'gemini-twin-star';
 
   const sourceId: SourcePlateId =
     typeof rawPatch.sourceId === 'string' &&

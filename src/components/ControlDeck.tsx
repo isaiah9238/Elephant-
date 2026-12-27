@@ -151,9 +151,19 @@ export const ControlDeck: React.FC<ControlDeckProps> = ({
           <div>
             <div className="flex items-center justify-between text-xs mb-1.5">
               <label htmlFor="slider-balance" className="font-medium text-slate-300">
-                Cyan / Amber Split Balance
+                {optical.sourceId === 'peridot-sun' ||
+                optical.elephantMotif === 'peridot-sun'
+                  ? 'Peridot / Solar Gold Balance'
+                  : 'Cyan / Amber Split Balance'}
               </label>
-              <span className="font-mono tabular-nums text-amber-300">
+              <span
+                className={`font-mono tabular-nums ${
+                  optical.sourceId === 'peridot-sun' ||
+                  optical.elephantMotif === 'peridot-sun'
+                    ? 'text-lime-300'
+                    : 'text-amber-300'
+                }`}
+              >
                 {100 - optical.cyanAmberBalance}% / {optical.cyanAmberBalance}%
               </span>
             </div>

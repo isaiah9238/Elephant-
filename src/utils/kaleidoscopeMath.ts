@@ -18,6 +18,13 @@ export const SOURCE_PLATES: SourcePlate[] = [
     motif: 'gemini-prism',
   },
   {
+    id: 'peridot-sun',
+    title: 'Peridot — Gem of the Sun',
+    subtitle: 'Solar Olivine & Sunburst Gold Facets (For Dave)',
+    imageUrl: '/src/assets/images/peridot_sun_mandala_1798344526320.jpg',
+    motif: 'peridot-sun',
+  },
+  {
     id: 'elephant-crystal',
     title: 'Crystalline Elephant Mandala',
     subtitle: '8-Fold Split Cyan & Amber Faceted Centerpiece',
@@ -77,8 +84,28 @@ export const CURATED_PRESETS: MandalaPreset[] = [
     },
   },
   {
-    id: 'preset-crystal-elephant',
+    id: 'preset-peridot-dave',
     indexLabel: '02',
+    name: 'Peridot — Gem of the Sun (For Dave)',
+    description:
+      'Crafted for Dave: vivid Zabargad peridot olivine and Egyptian solar gold refracted through an 8-fold octagonal sunburst crown.',
+    metadataLine: '8-Fold Solar Dihedral · Peridot & Sun Gold · For Dave',
+    state: {
+      viewMode: 'artwork',
+      sourceId: 'peridot-sun',
+      symmetryFolds: 8,
+      rotationSpeed: 10,
+      zoomScale: 1.08,
+      prismOffsetX: 0,
+      prismOffsetY: 0,
+      cyanAmberBalance: 46,
+      lotusRings: 3,
+      elephantMotif: 'peridot-sun',
+    },
+  },
+  {
+    id: 'preset-crystal-elephant',
+    indexLabel: '03',
     name: 'Starlight Crystalline Elephant',
     description:
       'Direct elephant adaptation of the octagonal diamond mandala with balanced electric cyan and fiery amber split refraction.',
@@ -98,7 +125,7 @@ export const CURATED_PRESETS: MandalaPreset[] = [
   },
   {
     id: 'preset-bala-ganesha',
-    indexLabel: '03',
+    indexLabel: '04',
     name: 'Bala Ganesha Lotus Sanctuary',
     description:
       'Crowned with a faceted crystal lotus and traditional single broken tusk inside a 12-petal sacred geometry lattice.',
@@ -118,7 +145,7 @@ export const CURATED_PRESETS: MandalaPreset[] = [
   },
   {
     id: 'preset-vector-mandala',
-    indexLabel: '04',
+    indexLabel: '05',
     name: 'Parametric Sacred Vector Prism',
     description:
       'Pure mathematical vector geometry rendering every facet of the Gemini starlight crest, crystalline elephant, and concentric spires.',
@@ -138,7 +165,7 @@ export const CURATED_PRESETS: MandalaPreset[] = [
   },
   {
     id: 'preset-optical-tube',
-    indexLabel: '05',
+    indexLabel: '06',
     name: 'Mirrored Kaleidoscope Tube',
     description:
       'Live multi-mirror dihedral reflection wedge folding Gemini’s twin-star crystal facets across twelve radial mirror planes.',
@@ -408,7 +435,17 @@ export function generateElephantMandalaSvgString(options: {
   );
   const isGanesha = options.elephantMotif === 'ganesha-lotus';
   const isGemini = options.elephantMotif === 'gemini-prism';
+  const isPeridot = options.elephantMotif === 'peridot-sun';
   const rings = Math.min(3, Math.max(1, Math.round(options.lotusRings)));
+
+  const primaryLineStroke = isPeridot ? '#a3e635' : '#5ce1e6';
+  const secondaryLineStroke = isPeridot ? '#facc15' : '#ff9e2c';
+  const nodeRingStroke = isPeridot ? '#84cc16' : '#38bdf8';
+  const earHighlightLeft = isPeridot ? '#d9f99d' : '#7ef9ff';
+  const earHighlightRight = isPeridot ? '#fde047' : '#ffcc66';
+  const leftEyeFill = isPeridot ? '#d9f99d' : '#a8f9ff';
+  const leftTuskFill = isPeridot ? '#f7fee7' : '#e0fbff';
+  const leftTuskStroke = isPeridot ? '#a3e635' : '#5ce1e6';
 
   const sectorMarkup = angles
     .map(
@@ -416,13 +453,13 @@ export function generateElephantMandalaSvgString(options: {
       <g transform="rotate(${deg} 500 500)">
         <polygon points="500,48 566,208 500,318 434,208" fill="none" stroke="url(#splitGlow)" stroke-width="1.5" opacity="0.86" />
         <polygon points="500,82 544,204 500,282 456,204" fill="none" stroke="#ffb347" stroke-width="1" opacity="0.62" />
-        <line x1="466" y1="145" x2="534" y2="212" stroke="#ff9e2c" stroke-width="0.9" opacity="0.65" />
-        <line x1="534" y1="145" x2="466" y2="212" stroke="#5ce1e6" stroke-width="0.9" opacity="0.65" />
+        <line x1="466" y1="145" x2="534" y2="212" stroke="${secondaryLineStroke}" stroke-width="0.9" opacity="0.65" />
+        <line x1="534" y1="145" x2="466" y2="212" stroke="${primaryLineStroke}" stroke-width="0.9" opacity="0.65" />
         <circle cx="500" cy="142" r="3.2" fill="#ffffff" />
         <circle cx="500" cy="182" r="2.6" fill="#ffb703" />
       </g>
       <g transform="rotate(${Number((deg + halfStep).toFixed(2))} 500 500)">
-        <circle cx="500" cy="196" r="44" fill="none" stroke="#38bdf8" stroke-width="1.2" opacity="0.72" />
+        <circle cx="500" cy="196" r="44" fill="none" stroke="${nodeRingStroke}" stroke-width="1.2" opacity="0.72" />
         <circle cx="500" cy="196" r="30" fill="none" stroke="#f59e0b" stroke-width="1.2" opacity="0.82" />
         <circle cx="500" cy="196" r="15" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.85" />
         <circle cx="500" cy="196" r="3.8" fill="#fbbf24" />
@@ -439,8 +476,29 @@ export function generateElephantMandalaSvgString(options: {
     )
     .join('\n    ');
 
-  const lotusCrownMarkup = isGemini
+  const lotusCrownMarkup = isPeridot
     ? `
+    <!-- Peridot Gem of the Sun Octagonal Sunburst Crown -->
+    <g stroke="#fef08a" stroke-width="1.35">
+      <line x1="500" y1="168" x2="500" y2="212" stroke="#fde047" stroke-width="1.8" />
+      <line x1="436" y1="192" x2="462" y2="226" stroke="#a3e635" stroke-width="1.5" />
+      <line x1="564" y1="192" x2="538" y2="226" stroke="#fde047" stroke-width="1.5" />
+      <line x1="398" y1="258" x2="438" y2="264" stroke="#a3e635" stroke-width="1.5" />
+      <line x1="602" y1="258" x2="562" y2="264" stroke="#fde047" stroke-width="1.5" />
+      <polygon points="474,216 526,216 558,248 558,294 526,326 474,326 442,294 442,248" fill="url(#cyanFacet)" stroke="#fde047" stroke-width="2" />
+      <polygon points="484,234 516,234 538,256 538,286 516,308 484,308 462,286 462,256" fill="#bef264" fill-opacity="0.88" stroke="#ffffff" stroke-width="1.3" />
+      <line x1="474" y1="216" x2="484" y2="234" stroke="#ffffff" stroke-width="1" />
+      <line x1="526" y1="216" x2="516" y2="234" stroke="#ffffff" stroke-width="1" />
+      <line x1="558" y1="248" x2="538" y2="256" stroke="#ffffff" stroke-width="1" />
+      <line x1="558" y1="294" x2="538" y2="286" stroke="#ffffff" stroke-width="1" />
+      <line x1="526" y1="326" x2="516" y2="308" stroke="#ffffff" stroke-width="1" />
+      <line x1="474" y1="326" x2="484" y2="308" stroke="#ffffff" stroke-width="1" />
+      <line x1="442" y1="294" x2="462" y2="286" stroke="#ffffff" stroke-width="1" />
+      <line x1="442" y1="248" x2="462" y2="256" stroke="#ffffff" stroke-width="1" />
+      <circle cx="500" cy="271" r="6" fill="#fef9c3" />
+    </g>`
+    : isGemini
+      ? `
     <!-- Gemini Twin-Star Prism Crest & Castor-Pollux Constellation -->
     <g stroke="#ffffff" stroke-width="1.3">
       <line x1="336" y1="252" x2="500" y2="274" stroke="#38e8ff" stroke-width="1.1" opacity="0.82" />
@@ -452,8 +510,8 @@ export function generateElephantMandalaSvgString(options: {
       <circle cx="664" cy="252" r="5.5" fill="#ffd27d" />
       <circle cx="500" cy="274" r="4.8" fill="#ffffff" />
     </g>`
-    : isGanesha
-      ? `
+      : isGanesha
+        ? `
     <!-- Faceted Crystal Lotus Crown -->
     <g stroke="#ffffff" stroke-width="1.3">
       <polygon points="500,248 474,306 500,338 526,306" fill="#e0f7ff" />
@@ -463,10 +521,17 @@ export function generateElephantMandalaSvgString(options: {
       <polygon points="582,302 574,352 532,356 556,324" fill="url(#amberFacet)" />
       <circle cx="500" cy="242" r="4.5" fill="#ffffff" />
     </g>`
-      : '';
+        : '';
 
-  const foreheadInnerMarkup = isGemini
+  const foreheadInnerMarkup = isPeridot
     ? `
+    <!-- Peridot Solar Olivine Gem Emblem inside Forehead Prism -->
+    <g stroke="#1a2e05" stroke-width="1.8">
+      <polygon points="500,406 516,430 500,454 484,430" fill="#84cc16" />
+      <circle cx="500" cy="430" r="4.2" fill="#fef08a" stroke="none" />
+    </g>`
+    : isGemini
+      ? `
     <!-- Gemini Twin Pillar Glyph inside Forehead Prism -->
     <g stroke="#0f172a" stroke-width="2" stroke-linecap="round">
       <line x1="488" y1="416" x2="512" y2="416" />
@@ -474,41 +539,78 @@ export function generateElephantMandalaSvgString(options: {
       <line x1="494" y1="416" x2="494" y2="444" />
       <line x1="506" y1="416" x2="506" y2="444" />
     </g>`
-    : '<circle cx="500" cy="430" r="5" fill="#ffffff" />';
+      : '<circle cx="500" cy="430" r="5" fill="#ffffff" />';
 
-  // Right tusk is shorter/broken cleanly when in Bala Ganesha tribute motif; symmetrical in Gemini & Classic Twin modes
+  // Right tusk is shorter/broken cleanly when in Bala Ganesha tribute motif; symmetrical in Gemini, Peridot Sun & Classic Twin modes
   const rightTuskPoints = isGanesha
     ? '560,572 535,578 554,616 579,606 568,596'
     : '560,572 535,578 568,650 615,625 585,615';
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
-  <defs>
-    <radialGradient id="bgGrad" cx="50%" cy="50%" r="70%">
+  const bgStops = isPeridot
+    ? `
+      <stop offset="0%" stop-color="#132a17" />
+      <stop offset="45%" stop-color="#07120a" />
+      <stop offset="100%" stop-color="#020503" />`
+    : `
       <stop offset="0%" stop-color="#101c33" />
       <stop offset="45%" stop-color="#070c18" />
-      <stop offset="100%" stop-color="#020308" />
-    </radialGradient>
-    <linearGradient id="splitGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="100%" stop-color="#020308" />`;
+
+  const splitGlowStops = isPeridot
+    ? `
+      <stop offset="0%" stop-color="#a3e635" />
+      <stop offset="${cyanStopPct}%" stop-color="#d9f99d" />
+      <stop offset="${amberStopPct}%" stop-color="#fde047" />
+      <stop offset="100%" stop-color="#eab308" />`
+    : `
       <stop offset="0%" stop-color="#38e8ff" />
       <stop offset="${cyanStopPct}%" stop-color="#a8f0ff" />
       <stop offset="${amberStopPct}%" stop-color="#ffd27d" />
-      <stop offset="100%" stop-color="#ff6a00" />
-    </linearGradient>
-    <linearGradient id="cyanFacet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="100%" stop-color="#ff6a00" />`;
+
+  const leftFacetStops = isPeridot
+    ? `
+      <stop offset="0%" stop-color="#f7fee7" stop-opacity="0.94" />
+      <stop offset="42%" stop-color="#84cc16" stop-opacity="0.84" />
+      <stop offset="100%" stop-color="#1a3d16" stop-opacity="0.58" />`
+    : `
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
       <stop offset="40%" stop-color="#38e8ff" stop-opacity="0.78" />
-      <stop offset="100%" stop-color="#0b4f6c" stop-opacity="0.52" />
-    </linearGradient>
-    <linearGradient id="amberFacet" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="100%" stop-color="#0b4f6c" stop-opacity="0.52" />`;
+
+  const rightFacetStops = isPeridot
+    ? `
+      <stop offset="0%" stop-color="#fefce8" stop-opacity="0.94" />
+      <stop offset="42%" stop-color="#eab308" stop-opacity="0.84" />
+      <stop offset="100%" stop-color="#4d3800" stop-opacity="0.58" />`
+    : `
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
       <stop offset="40%" stop-color="#ffa62b" stop-opacity="0.82" />
-      <stop offset="100%" stop-color="#7a2600" stop-opacity="0.56" />
-    </linearGradient>
-    <radialGradient id="coreBurst" cx="50%" cy="50%" r="50%">
+      <stop offset="100%" stop-color="#7a2600" stop-opacity="0.56" />`;
+
+  const coreBurstStops = isPeridot
+    ? `
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.95" />
+      <stop offset="28%" stop-color="#a3e635" stop-opacity="0.52" />
+      <stop offset="58%" stop-color="#eab308" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />`
+    : `
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
       <stop offset="26%" stop-color="#8ceeff" stop-opacity="0.55" />
       <stop offset="56%" stop-color="#ff8811" stop-opacity="0.24" />
-      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="50%" r="70%">${bgStops}
+    </radialGradient>
+    <linearGradient id="splitGlow" x1="0%" y1="0%" x2="100%" y2="100%">${splitGlowStops}
+    </linearGradient>
+    <linearGradient id="cyanFacet" x1="0%" y1="0%" x2="100%" y2="100%">${leftFacetStops}
+    </linearGradient>
+    <linearGradient id="amberFacet" x1="100%" y1="0%" x2="0%" y2="100%">${rightFacetStops}
+    </linearGradient>
+    <radialGradient id="coreBurst" cx="50%" cy="50%" r="50%">${coreBurstStops}
     </radialGradient>
     <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
       <feGaussianBlur stdDeviation="4" result="blur1" />
@@ -540,26 +642,26 @@ export function generateElephantMandalaSvgString(options: {
   <g filter="url(#glow)" stroke="#ffffff" stroke-linejoin="round">
     ${lotusCrownMarkup}
 
-    <!-- Left Ear (Cyan Crystal Facets) -->
+    <!-- Left Ear (Primary Crystal Facets) -->
     <g fill="url(#cyanFacet)" stroke-width="1.4">
       <polygon points="430,410 300,340 245,445 340,480" />
       <polygon points="340,480 245,445 265,565 365,545" />
       <polygon points="365,545 265,565 335,630 415,580" />
       <polygon points="430,410 340,480 415,510" />
       <polygon points="415,510 340,480 365,545 425,550" />
-      <line x1="300" y1="340" x2="340" y2="480" stroke="#7ef9ff" stroke-width="1" />
-      <line x1="245" y1="445" x2="365" y2="545" stroke="#7ef9ff" stroke-width="1" />
+      <line x1="300" y1="340" x2="340" y2="480" stroke="${earHighlightLeft}" stroke-width="1" />
+      <line x1="245" y1="445" x2="365" y2="545" stroke="${earHighlightLeft}" stroke-width="1" />
     </g>
 
-    <!-- Right Ear (Amber Crystal Facets) -->
+    <!-- Right Ear (Solar Crystal Facets) -->
     <g fill="url(#amberFacet)" stroke-width="1.4">
       <polygon points="570,410 700,340 755,445 660,480" />
       <polygon points="660,480 755,445 735,565 635,545" />
       <polygon points="635,545 735,565 665,630 585,580" />
       <polygon points="570,410 660,480 585,510" />
       <polygon points="585,510 660,480 635,545 575,550" />
-      <line x1="700" y1="340" x2="660" y2="480" stroke="#ffcc66" stroke-width="1" />
-      <line x1="755" y1="445" x2="635" y2="545" stroke="#ffcc66" stroke-width="1" />
+      <line x1="700" y1="340" x2="660" y2="480" stroke="${earHighlightRight}" stroke-width="1" />
+      <line x1="755" y1="445" x2="635" y2="545" stroke="${earHighlightRight}" stroke-width="1" />
     </g>
 
     <!-- Crown & Forehead Facets -->
@@ -573,7 +675,7 @@ export function generateElephantMandalaSvgString(options: {
     ${foreheadInnerMarkup}
 
     <!-- Eyes -->
-    <polygon points="430,492 458,485 466,502 440,508" fill="#a8f9ff" stroke="#ffffff" stroke-width="1.5" />
+    <polygon points="430,492 458,485 466,502 440,508" fill="${leftEyeFill}" stroke="#ffffff" stroke-width="1.5" />
     <polygon points="570,492 542,485 534,502 560,508" fill="#ffe08a" stroke="#ffffff" stroke-width="1.5" />
 
     <!-- Cheeks -->
@@ -581,7 +683,7 @@ export function generateElephantMandalaSvgString(options: {
     <polygon points="585,510 575,575 532,565 535,515" fill="url(#amberFacet)" stroke-width="1.4" />
 
     <!-- Crystalline Tusks -->
-    <polygon points="440,572 465,578 432,650 385,625 415,615" fill="#e0fbff" stroke="#5ce1e6" stroke-width="1.6" />
+    <polygon points="440,572 465,578 432,650 385,625 415,615" fill="${leftTuskFill}" stroke="${leftTuskStroke}" stroke-width="1.6" />
     <polygon points="${rightTuskPoints}" fill="#fff3d1" stroke="#ffa62b" stroke-width="1.6" />
 
     <!-- Faceted Trunk -->

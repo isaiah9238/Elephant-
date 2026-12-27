@@ -61,6 +61,11 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
   );
   const isGanesha = optical.elephantMotif === 'ganesha-lotus';
   const isGemini = optical.elephantMotif === 'gemini-prism';
+  const isPeridot = optical.elephantMotif === 'peridot-sun';
+  const isPeridotPalette =
+    optical.viewMode === 'vector'
+      ? isPeridot
+      : optical.sourceId === 'peridot-sun' || isPeridot;
 
   const activePlate =
     SOURCE_PLATES.find((p) => p.id === optical.sourceId) ?? SOURCE_PLATES[0];
@@ -101,11 +106,11 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
 
     ctx.clearRect(0, 0, size, size);
 
-    // Deep obsidian starfield background
+    // Deep obsidian or emerald-forest starfield background
     const bgGrad = ctx.createRadialGradient(cx, cy, size * 0.05, cx, cy, size * 0.65);
-    bgGrad.addColorStop(0, '#101d35');
-    bgGrad.addColorStop(0.55, '#070c18');
-    bgGrad.addColorStop(1, '#03050b');
+    bgGrad.addColorStop(0, isPeridotPalette ? '#132a17' : '#101d35');
+    bgGrad.addColorStop(0.55, isPeridotPalette ? '#07120a' : '#070c18');
+    bgGrad.addColorStop(1, isPeridotPalette ? '#020503' : '#03050b');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, size, size);
 
@@ -137,7 +142,7 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
 
       if (img && img.complete && img.naturalWidth > 0) {
         ctx.save();
-        // Sample across the top vertical (-90 deg) cyan-and-amber split centerline by default
+        // Sample across the top vertical (-90 deg) crystal split centerline by default
         ctx.rotate(-Math.PI / 2 - wedgeAngle / 2);
         const drawSpan = size * optical.zoomScale;
         const offsetX = optical.prismOffsetX * size * 0.45;
@@ -154,28 +159,34 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
         // Procedural crystalline fallback shards if bitmap is still decoding
         const shardGrad = ctx.createLinearGradient(0, 0, radius, radius * 0.4);
         shardGrad.addColorStop(0, '#ffffff');
-        shardGrad.addColorStop(cyanStopPct / 100, '#38bdf8');
+        shardGrad.addColorStop(cyanStopPct / 100, isPeridotPalette ? '#84cc16' : '#38bdf8');
         shardGrad.addColorStop(amberStopPct / 100, '#f59e0b');
-        shardGrad.addColorStop(1, '#091224');
+        shardGrad.addColorStop(1, isPeridotPalette ? '#07120a' : '#091224');
         ctx.fillStyle = shardGrad;
         ctx.fillRect(0, -20, radius, radius);
       }
 
-      // Subtle cyan/amber refraction tint overlay based on user's balance slider
+      // Subtle refraction tint overlay based on user's balance slider
       const tintDelta = (optical.cyanAmberBalance - 50) / 100;
       if (Math.abs(tintDelta) > 0.03) {
         ctx.globalCompositeOperation = 'screen';
         ctx.fillStyle =
           tintDelta > 0
             ? `rgba(245, 158, 11, ${(tintDelta * 0.34).toFixed(3)})`
-            : `rgba(56, 189, 248, ${(-tintDelta * 0.34).toFixed(3)})`;
+            : isPeridotPalette
+              ? `rgba(132, 204, 22, ${(-tintDelta * 0.36).toFixed(3)})`
+              : `rgba(56, 189, 248, ${(-tintDelta * 0.34).toFixed(3)})`;
         ctx.fillRect(0, 0, radius, radius);
         ctx.globalCompositeOperation = 'source-over';
       }
 
       // Hairline mirror seam highlight
       ctx.strokeStyle =
-        i % 2 === 0 ? 'rgba(125, 211, 252, 0.24)' : 'rgba(251, 191, 36, 0.24)';
+        i % 2 === 0
+          ? isPeridotPalette
+            ? 'rgba(163, 230, 53, 0.28)'
+            : 'rgba(125, 211, 252, 0.24)'
+          : 'rgba(251, 191, 36, 0.24)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -193,7 +204,9 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.strokeStyle = isPeridotPalette
+      ? 'rgba(163, 230, 53, 0.42)'
+      : 'rgba(56, 189, 248, 0.35)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.arc(cx, cy, radius + 9, 0, Math.PI * 2);
@@ -202,7 +215,10 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
     // Center crystal starlight pinpoint
     const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 38);
     coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-    coreGrad.addColorStop(0.35, 'rgba(125, 211, 252, 0.38)');
+    coreGrad.addColorStop(
+      0.35,
+      isPeridotPalette ? 'rgba(163, 230, 53, 0.42)' : 'rgba(125, 211, 252, 0.38)'
+    );
     coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = coreGrad;
     ctx.beginPath();
@@ -220,6 +236,7 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
     folds,
     cyanStopPct,
     amberStopPct,
+    isPeridotPalette,
     loadedBitmaps,
     canvasRef,
   ]);
@@ -261,40 +278,42 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
         viewBox="0 0 1000 1000"
         role="img"
         aria-label={`Sacred geometry crystalline ${
-          isGemini
-            ? 'Gemini twin-star prism'
-            : isGanesha
-              ? 'lotus-crowned Ganesha'
-              : 'elephant'
+          isPeridot
+            ? 'Peridot Gem of the Sun solar'
+            : isGemini
+              ? 'Gemini twin-star prism'
+              : isGanesha
+                ? 'lotus-crowned Ganesha'
+                : 'elephant'
         } vector mandala with ${folds} symmetry folds`}
         className={`w-full h-full select-none ${compact ? 'max-h-[420px]' : 'max-h-[620px]'}`}
       >
         <defs>
           <radialGradient id="stageBgGrad" cx="50%" cy="50%" r="70%">
-            <stop offset="0%" stopColor="#101c33" />
-            <stop offset="48%" stopColor="#070c18" />
-            <stop offset="100%" stopColor="#03050b" />
+            <stop offset="0%" stopColor={isPeridot ? '#132a17' : '#101c33'} />
+            <stop offset="48%" stopColor={isPeridot ? '#07120a' : '#070c18'} />
+            <stop offset="100%" stopColor={isPeridot ? '#020503' : '#03050b'} />
           </radialGradient>
           <linearGradient id="stageSplitGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38e8ff" />
-            <stop offset={`${cyanStopPct}%`} stopColor="#a8f0ff" />
-            <stop offset={`${amberStopPct}%`} stopColor="#ffd27d" />
-            <stop offset="100%" stopColor="#ff6a00" />
+            <stop offset="0%" stopColor={isPeridot ? '#a3e635' : '#38e8ff'} />
+            <stop offset={`${cyanStopPct}%`} stopColor={isPeridot ? '#d9f99d' : '#a8f0ff'} />
+            <stop offset={`${amberStopPct}%`} stopColor={isPeridot ? '#fde047' : '#ffd27d'} />
+            <stop offset="100%" stopColor={isPeridot ? '#eab308' : '#ff6a00'} />
           </linearGradient>
           <linearGradient id="stageCyanFacet" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
-            <stop offset="40%" stopColor="#38e8ff" stopOpacity="0.78" />
-            <stop offset="100%" stopColor="#0b4f6c" stopOpacity="0.52" />
+            <stop offset="0%" stopColor={isPeridot ? '#f7fee7' : '#ffffff'} stopOpacity="0.93" />
+            <stop offset="40%" stopColor={isPeridot ? '#84cc16' : '#38e8ff'} stopOpacity="0.82" />
+            <stop offset="100%" stopColor={isPeridot ? '#1a3d16' : '#0b4f6c'} stopOpacity="0.56" />
           </linearGradient>
           <linearGradient id="stageAmberFacet" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
-            <stop offset="40%" stopColor="#ffa62b" stopOpacity="0.82" />
-            <stop offset="100%" stopColor="#7a2600" stopOpacity="0.56" />
+            <stop offset="0%" stopColor={isPeridot ? '#fefce8' : '#ffffff'} stopOpacity="0.93" />
+            <stop offset="40%" stopColor={isPeridot ? '#eab308' : '#ffa62b'} stopOpacity="0.84" />
+            <stop offset="100%" stopColor={isPeridot ? '#4d3800' : '#7a2600'} stopOpacity="0.58" />
           </linearGradient>
           <radialGradient id="stageCoreBurst" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-            <stop offset="26%" stopColor="#8ceeff" stopOpacity="0.56" />
-            <stop offset="58%" stopColor="#ff8811" stopOpacity="0.25" />
+            <stop offset="0%" stopColor={isPeridot ? '#fef9c3' : '#ffffff'} stopOpacity="0.95" />
+            <stop offset="26%" stopColor={isPeridot ? '#a3e635' : '#8ceeff'} stopOpacity="0.54" />
+            <stop offset="58%" stopColor={isPeridot ? '#eab308' : '#ff8811'} stopOpacity="0.25" />
             <stop offset="100%" stopColor="#000000" stopOpacity="0" />
           </radialGradient>
           <filter id="stageCrystalGlow" x="-25%" y="-25%" width="150%" height="150%">
@@ -349,7 +368,7 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
                   y1="145"
                   x2="534"
                   y2="212"
-                  stroke="#ff9e2c"
+                  stroke={isPeridot ? '#facc15' : '#ff9e2c'}
                   strokeWidth="0.9"
                   opacity="0.65"
                 />
@@ -358,7 +377,7 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
                   y1="145"
                   x2="466"
                   y2="212"
-                  stroke="#5ce1e6"
+                  stroke={isPeridot ? '#a3e635' : '#5ce1e6'}
                   strokeWidth="0.9"
                   opacity="0.65"
                 />
@@ -372,7 +391,7 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
                   cy="196"
                   r="44"
                   fill="none"
-                  stroke="#38bdf8"
+                  stroke={isPeridot ? '#84cc16' : '#38bdf8'}
                   strokeWidth="1.2"
                   opacity="0.72"
                 />
@@ -419,6 +438,37 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
         </g>
 
         <g filter="url(#stageCrystalGlow)" stroke="#ffffff" strokeLinejoin="round">
+          {isPeridot && (
+            <g stroke="#fef08a" strokeWidth="1.35">
+              <line x1="500" y1="168" x2="500" y2="212" stroke="#fde047" strokeWidth="1.8" />
+              <line x1="436" y1="192" x2="462" y2="226" stroke="#a3e635" strokeWidth="1.5" />
+              <line x1="564" y1="192" x2="538" y2="226" stroke="#fde047" strokeWidth="1.5" />
+              <line x1="398" y1="258" x2="438" y2="264" stroke="#a3e635" strokeWidth="1.5" />
+              <line x1="602" y1="258" x2="562" y2="264" stroke="#fde047" strokeWidth="1.5" />
+              <polygon
+                points="474,216 526,216 558,248 558,294 526,326 474,326 442,294 442,248"
+                fill="url(#stageCyanFacet)"
+                stroke="#fde047"
+                strokeWidth="2"
+              />
+              <polygon
+                points="484,234 516,234 538,256 538,286 516,308 484,308 462,286 462,256"
+                fill="#bef264"
+                fillOpacity="0.88"
+                stroke="#ffffff"
+                strokeWidth="1.3"
+              />
+              <line x1="474" y1="216" x2="484" y2="234" stroke="#ffffff" strokeWidth="1" />
+              <line x1="526" y1="216" x2="516" y2="234" stroke="#ffffff" strokeWidth="1" />
+              <line x1="558" y1="248" x2="538" y2="256" stroke="#ffffff" strokeWidth="1" />
+              <line x1="558" y1="294" x2="538" y2="286" stroke="#ffffff" strokeWidth="1" />
+              <line x1="526" y1="326" x2="516" y2="308" stroke="#ffffff" strokeWidth="1" />
+              <line x1="474" y1="326" x2="484" y2="308" stroke="#ffffff" strokeWidth="1" />
+              <line x1="442" y1="294" x2="462" y2="286" stroke="#ffffff" strokeWidth="1" />
+              <line x1="442" y1="248" x2="462" y2="256" stroke="#ffffff" strokeWidth="1" />
+              <circle cx="500" cy="271" r="6" fill="#fef9c3" />
+            </g>
+          )}
           {isGemini && (
             <g stroke="#ffffff" strokeWidth="1.3">
               <line
@@ -469,26 +519,54 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             </g>
           )}
 
-          {/* Left Ear (Cyan Crystal Facets) */}
+          {/* Left Ear (Primary Crystal Facets) */}
           <g fill="url(#stageCyanFacet)" strokeWidth="1.4">
             <polygon points="430,410 300,340 245,445 340,480" />
             <polygon points="340,480 245,445 265,565 365,545" />
             <polygon points="365,545 265,565 335,630 415,580" />
             <polygon points="430,410 340,480 415,510" />
             <polygon points="415,510 340,480 365,545 425,550" />
-            <line x1="300" y1="340" x2="340" y2="480" stroke="#7ef9ff" strokeWidth="1" />
-            <line x1="245" y1="445" x2="365" y2="545" stroke="#7ef9ff" strokeWidth="1" />
+            <line
+              x1="300"
+              y1="340"
+              x2="340"
+              y2="480"
+              stroke={isPeridot ? '#d9f99d' : '#7ef9ff'}
+              strokeWidth="1"
+            />
+            <line
+              x1="245"
+              y1="445"
+              x2="365"
+              y2="545"
+              stroke={isPeridot ? '#d9f99d' : '#7ef9ff'}
+              strokeWidth="1"
+            />
           </g>
 
-          {/* Right Ear (Amber Crystal Facets) */}
+          {/* Right Ear (Solar Crystal Facets) */}
           <g fill="url(#stageAmberFacet)" strokeWidth="1.4">
             <polygon points="570,410 700,340 755,445 660,480" />
             <polygon points="660,480 755,445 735,565 635,545" />
             <polygon points="635,545 735,565 665,630 585,580" />
             <polygon points="570,410 660,480 585,510" />
             <polygon points="585,510 660,480 635,545 575,550" />
-            <line x1="700" y1="340" x2="660" y2="480" stroke="#ffcc66" strokeWidth="1" />
-            <line x1="755" y1="445" x2="635" y2="545" stroke="#ffcc66" strokeWidth="1" />
+            <line
+              x1="700"
+              y1="340"
+              x2="660"
+              y2="480"
+              stroke={isPeridot ? '#fde047' : '#ffcc66'}
+              strokeWidth="1"
+            />
+            <line
+              x1="755"
+              y1="445"
+              x2="635"
+              y2="545"
+              stroke={isPeridot ? '#fde047' : '#ffcc66'}
+              strokeWidth="1"
+            />
           </g>
 
           <polygon points="500,335 430,410 500,445" fill="url(#stageCyanFacet)" strokeWidth="1.6" />
@@ -503,7 +581,12 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             stroke="url(#stageSplitGlow)"
             strokeWidth="2"
           />
-          {isGemini ? (
+          {isPeridot ? (
+            <g stroke="#1a2e05" strokeWidth="1.8">
+              <polygon points="500,406 516,430 500,454 484,430" fill="#84cc16" />
+              <circle cx="500" cy="430" r="4.2" fill="#fef08a" stroke="none" />
+            </g>
+          ) : isGemini ? (
             <g stroke="#0f172a" strokeWidth="2" strokeLinecap="round">
               <line x1="488" y1="416" x2="512" y2="416" />
               <line x1="488" y1="444" x2="512" y2="444" />
@@ -514,7 +597,12 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             <circle cx="500" cy="430" r="5" fill="#ffffff" />
           )}
 
-          <polygon points="430,492 458,485 466,502 440,508" fill="#a8f9ff" stroke="#ffffff" strokeWidth="1.5" />
+          <polygon
+            points="430,492 458,485 466,502 440,508"
+            fill={isPeridot ? '#d9f99d' : '#a8f9ff'}
+            stroke="#ffffff"
+            strokeWidth="1.5"
+          />
           <polygon points="570,492 542,485 534,502 560,508" fill="#ffe08a" stroke="#ffffff" strokeWidth="1.5" />
 
           <polygon points="415,510 425,575 468,565 465,515" fill="url(#stageCyanFacet)" strokeWidth="1.4" />
@@ -522,8 +610,8 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
 
           <polygon
             points="440,572 465,578 432,650 385,625 415,615"
-            fill="#e0fbff"
-            stroke="#5ce1e6"
+            fill={isPeridot ? '#f7fee7' : '#e0fbff'}
+            stroke={isPeridot ? '#a3e635' : '#5ce1e6'}
             strokeWidth="1.6"
           />
           <polygon points={rightTuskPoints} fill="#fff3d1" stroke="#ffa62b" strokeWidth="1.6" />
@@ -548,6 +636,7 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
   const renderArtworkWithSacredRing = (plateId: SourcePlateId) => {
     const plate = SOURCE_PLATES.find((p) => p.id === plateId) ?? SOURCE_PLATES[0];
     const hasError = failedImages[plate.id];
+    const isPeridotArt = plate.id === 'peridot-sun';
 
     return (
       <div className="relative w-full max-w-[500px] aspect-square mx-auto rounded-xl overflow-hidden bg-[#050914] border border-slate-800/90">
@@ -573,8 +662,11 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
         >
           <defs>
             <linearGradient id="overlayRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset={`${cyanStopPct}%`} stopColor="#7dd3fc" />
+              <stop offset="0%" stopColor={isPeridotArt ? '#a3e635' : '#38bdf8'} />
+              <stop
+                offset={`${cyanStopPct}%`}
+                stopColor={isPeridotArt ? '#d9f99d' : '#7dd3fc'}
+              />
               <stop offset={`${amberStopPct}%`} stopColor="#fcd34d" />
               <stop offset="100%" stopColor="#f59e0b" />
             </linearGradient>
@@ -708,7 +800,7 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             <button
               type="button"
               onClick={() => onUpdateOptical({ elephantMotif: 'gemini-prism' })}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 isGemini
                   ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -718,8 +810,19 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => onUpdateOptical({ elephantMotif: 'peridot-sun' })}
+              className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                isPeridot
+                  ? 'bg-lime-500/20 text-lime-200 border border-lime-400/40'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              Peridot Sun
+            </button>
+            <button
+              type="button"
               onClick={() => onUpdateOptical({ elephantMotif: 'ganesha-lotus' })}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 isGanesha
                   ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -730,8 +833,8 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             <button
               type="button"
               onClick={() => onUpdateOptical({ elephantMotif: 'classic-twin' })}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                !isGanesha && !isGemini
+              className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                !isGanesha && !isGemini && !isPeridot
                   ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
@@ -779,13 +882,19 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             {renderVectorSvg()}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-5 py-3 flex items-center justify-between gap-4 text-xs text-slate-300">
               <span>
-                {isGemini
-                  ? 'Gemini Twin-Star Crest · Castor & Pollux Constellation'
-                  : isGanesha
-                    ? 'Bala Ganesha Lotus Crown · Traditional Broken Right Tusk'
-                    : 'Crystalline Faceted Elephant · Symmetrical Twin Tusks'}
+                {isPeridot
+                  ? 'Peridot Gem of the Sun · Octagonal Solar Olivine Crown'
+                  : isGemini
+                    ? 'Gemini Twin-Star Crest · Castor & Pollux Constellation'
+                    : isGanesha
+                      ? 'Bala Ganesha Lotus Crown · Traditional Broken Right Tusk'
+                      : 'Crystalline Faceted Elephant · Symmetrical Twin Tusks'}
               </span>
-              <span className="font-mono tabular-nums text-sky-300 shrink-0">
+              <span
+                className={`font-mono tabular-nums shrink-0 ${
+                  isPeridot ? 'text-lime-300' : 'text-sky-300'
+                }`}
+              >
                 SVG 1000×1000
               </span>
             </div>
@@ -822,7 +931,13 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
             </div>
 
             <div className="flex flex-col gap-2.5">
-              <div className="aspect-square rounded-xl overflow-hidden bg-[#050914] border border-sky-500/40">
+              <div
+                className={`aspect-square rounded-xl overflow-hidden bg-[#050914] border ${
+                  elephantPlate.id === 'peridot-sun'
+                    ? 'border-lime-400/45'
+                    : 'border-sky-500/40'
+                }`}
+              >
                 {!failedImages[elephantPlate.id] ? (
                   <img
                     src={elephantPlate.imageUrl}
@@ -841,7 +956,13 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
                 )}
               </div>
               <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-                <span className="font-medium text-sky-200">{elephantPlate.title}</span>
+                <span
+                  className={`font-medium ${
+                    elephantPlate.id === 'peridot-sun' ? 'text-lime-200' : 'text-sky-200'
+                  }`}
+                >
+                  {elephantPlate.title}
+                </span>
                 <span className="font-mono tabular-nums text-amber-300">
                   Custom Elephant · D{folds}
                 </span>
@@ -859,7 +980,9 @@ export const KaleidoscopeStage: React.FC<KaleidoscopeStageProps> = ({
           <span className="font-mono tabular-nums">{folds} Radial Sectors ({sectorDeg}°)</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono tabular-nums">
-            Cyan {100 - optical.cyanAmberBalance}% / Amber {optical.cyanAmberBalance}%
+            {isPeridotPalette
+              ? `Peridot ${100 - optical.cyanAmberBalance}% / Solar Gold ${optical.cyanAmberBalance}%`
+              : `Cyan ${100 - optical.cyanAmberBalance}% / Amber ${optical.cyanAmberBalance}%`}
           </span>
         </div>
         <div className="font-mono tabular-nums text-slate-300">

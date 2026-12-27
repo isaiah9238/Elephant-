@@ -54,7 +54,7 @@ export const VariationsSection: React.FC<VariationsSectionProps> = ({
             Crystalline Mandala Variations
           </h2>
           <p className="mt-2 text-sm text-slate-400 leading-relaxed">
-            Switch between Gemini’s Twin-Star Prism, the 8-fold split cyan-and-amber elephant mandala, the 12-petal lotus-crowned Bala Ganesha tribute, or save your own mirror-fold tuning.
+            Switch between Gemini’s Twin-Star Prism, Dave’s Peridot &ldquo;Gem of the Sun&rdquo; solar olivine mandala, the 8-fold split cyan-and-amber elephant, the 12-petal lotus-crowned Bala Ganesha sanctuary, or save your own mirror-fold tuning.
           </p>
         </div>
 

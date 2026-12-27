@@ -103,4 +103,14 @@ test('generateElephantMandalaSvgString includes lotus crown and broken tusk in g
   });
   assert.ok(geminiSvg.includes('Gemini Twin-Star Prism Crest'));
   assert.ok(geminiSvg.includes('Gemini Twin Pillar Glyph'));
+
+  const peridotSvg = generateElephantMandalaSvgString({
+    symmetryFolds: 8,
+    rotationDeg: 0,
+    cyanAmberBalance: 46,
+    lotusRings: 3,
+    elephantMotif: 'peridot-sun',
+  });
+  assert.ok(peridotSvg.includes('Peridot Gem of the Sun Octagonal Sunburst Crown'));
+  assert.ok(peridotSvg.includes('#84cc16'));
 });

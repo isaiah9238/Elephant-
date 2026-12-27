@@ -8,7 +8,7 @@
     "build": "vite build",
     "start": "node server.ts",
     "preview": "vite preview",
-    "test": "tsx --test src/utils/kaleidoscopeMath.test.ts src/utils/geminiPrism.test.ts src/utils/motherSanctuary.test.ts",
+    "test": "tsx --test src/utils/kaleidoscopeMath.test.ts src/utils/geminiPrism.test.ts src/utils/motherSanctuary.test.ts src/utils/davePeridot.test.ts",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },

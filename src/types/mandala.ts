@@ -2,11 +2,16 @@ export type ViewMode = 'artwork' | 'kaleidoscope' | 'vector' | 'compare';
 
 export type SourcePlateId =
   | 'gemini-twin-star'
+  | 'peridot-sun'
   | 'elephant-crystal'
   | 'ganesha-lotus'
   | 'diamond-reference';
 
-export type ElephantMotif = 'gemini-prism' | 'ganesha-lotus' | 'classic-twin';
+export type ElephantMotif =
+  | 'gemini-prism'
+  | 'peridot-sun'
+  | 'ganesha-lotus'
+  | 'classic-twin';
 
 export interface SourcePlate {
   id: SourcePlateId;
@@ -110,4 +115,14 @@ export interface BreathPhaseState {
   cueText: string;
   scaleFactor: number; // 1.0 to 1.18 smooth halo expansion
   secondsLeftInPhase: number;
+}
+
+export interface DavePeridotTribute {
+  recipient: string;
+  headline: string;
+  message: string;
+  solarVerseLines: string[];
+  melodyNoteIds: string[];
+  bpm: number;
+  signature: string;
 }
