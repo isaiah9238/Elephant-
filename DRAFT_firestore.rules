@@ -1,0 +1,316 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidVerseList(lines) {
+      return lines is list
+        && lines.size() >= 1
+        && lines.size() <= 4
+        && lines[0] is string && lines[0].size() >= 1 && lines[0].size() <= 120
+        && (lines.size() < 2 || (lines[1] is string && lines[1].size() >= 1 && lines[1].size() <= 120))
+        && (lines.size() < 3 || (lines[2] is string && lines[2].size() >= 1 && lines[2].size() <= 120))
+        && (lines.size() < 4 || (lines[3] is string && lines[3].size() >= 1 && lines[3].size() <= 120));
+    }
+
+    function isValidMelodyList(notes) {
+      return notes is list
+        && notes.size() >= 4
+        && notes.size() <= 8
+        && notes[0] is string && notes[0].size() <= 4
+        && notes.hasOnly(['C5', 'D5', 'E5', 'G5', 'B5', 'C6', 'D6', 'E6']);
+    }
+
+    function isValidUserSanctuary(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'motherRecipient',
+          'motherHeadline',
+          'motherMessage',
+          'motherBlessingLines',
+          'motherSignature',
+          'daveRecipient',
+          'daveHeadline',
+          'daveMessage',
+          'daveSolarVerseLines',
+          'daveMelodyNoteIds',
+          'daveBpm',
+          'daveSignature',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'motherRecipient',
+          'motherHeadline',
+          'motherMessage',
+          'motherBlessingLines',
+          'motherSignature',
+          'daveRecipient',
+          'daveHeadline',
+          'daveMessage',
+          'daveSolarVerseLines',
+          'daveMelodyNoteIds',
+          'daveBpm',
+          'daveSignature',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.motherRecipient is string && data.motherRecipient.size() >= 1 && data.motherRecipient.size() <= 48
+        && data.motherHeadline is string && data.motherHeadline.size() >= 2 && data.motherHeadline.size() <= 64
+        && data.motherMessage is string && data.motherMessage.size() >= 8 && data.motherMessage.size() <= 480
+        && isValidVerseList(data.motherBlessingLines)
+        && data.motherSignature is string && data.motherSignature.size() >= 1 && data.motherSignature.size() <= 48
+        && data.daveRecipient is string && data.daveRecipient.size() >= 1 && data.daveRecipient.size() <= 48
+        && data.daveHeadline is string && data.daveHeadline.size() >= 2 && data.daveHeadline.size() <= 64
+        && data.daveMessage is string && data.daveMessage.size() >= 8 && data.daveMessage.size() <= 480
+        && isValidVerseList(data.daveSolarVerseLines)
+        && isValidMelodyList(data.daveMelodyNoteIds)
+        && data.daveBpm is int && data.daveBpm >= 52 && data.daveBpm <= 96
+        && data.daveSignature is string && data.daveSignature.size() >= 1 && data.daveSignature.size() <= 48
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedVariation(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'description',
+          'metadataLine',
+          'indexLabel',
+          'viewMode',
+          'sourceId',
+          'elephantMotif',
+          'symmetryFolds',
+          'rotationDeg',
+          'rotationSpeed',
+          'zoomScale',
+          'prismOffsetX',
+          'prismOffsetY',
+          'cyanAmberBalance',
+          'lotusRings',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'description',
+          'metadataLine',
+          'indexLabel',
+          'viewMode',
+          'sourceId',
+          'elephantMotif',
+          'symmetryFolds',
+          'rotationDeg',
+          'rotationSpeed',
+          'zoomScale',
+          'prismOffsetX',
+          'prismOffsetY',
+          'cyanAmberBalance',
+          'lotusRings',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 42
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 360
+        && data.metadataLine is string && data.metadataLine.size() >= 2 && data.metadataLine.size() <= 120
+        && data.indexLabel is string && data.indexLabel.size() >= 1 && data.indexLabel.size() <= 8
+        && data.viewMode is string && data.viewMode.size() <= 20 && data.viewMode in ['artwork', 'kaleidoscope', 'vector', 'compare']
+        && data.sourceId is string && data.sourceId.size() <= 32 && data.sourceId in ['gemini-twin-star', 'peridot-sun', 'elephant-crystal', 'ganesha-lotus', 'diamond-reference']
+        && data.elephantMotif is string && data.elephantMotif.size() <= 24 && data.elephantMotif in ['gemini-prism', 'peridot-sun', 'ganesha-lotus', 'classic-twin']
+        && data.symmetryFolds is int && data.symmetryFolds >= 4 && data.symmetryFolds <= 16 && data.symmetryFolds % 2 == 0
+        && data.rotationDeg is number && data.rotationDeg >= 0 && data.rotationDeg <= 360
+        && data.rotationSpeed is number && data.rotationSpeed >= 0 && data.rotationSpeed <= 36
+        && data.zoomScale is number && data.zoomScale >= 0.75 && data.zoomScale <= 1.85
+        && data.prismOffsetX is number && data.prismOffsetX >= -0.35 && data.prismOffsetX <= 0.35
+        && data.prismOffsetY is number && data.prismOffsetY >= -0.35 && data.prismOffsetY <= 0.35
+        && data.cyanAmberBalance is int && data.cyanAmberBalance >= 0 && data.cyanAmberBalance <= 100
+        && data.lotusRings is int && data.lotusRings >= 1 && data.lotusRings <= 3
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasExistingParentSanctuary(userId) {
+      return exists(/databases/$(database)/documents/sanctuaries/$(userId))
+        && get(/databases/$(database)/documents/sanctuaries/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function hasCommittedParentSanctuary(userId) {
+      return existsAfter(/databases/$(database)/documents/sanctuaries/$(userId))
+        && getAfter(/databases/$(database)/documents/sanctuaries/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    match /sanctuaries/{userId} {
+      allow get: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserSanctuary(incoming())
+        && incoming().ownerId == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if (
+        isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserSanctuary(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update Mother's Evening Sanctuary dedication
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'motherRecipient',
+            'motherHeadline',
+            'motherMessage',
+            'motherBlessingLines',
+            'motherSignature',
+            'updatedAt'
+          ]) ||
+          // Action 2: Update Dave's Peridot Gem of the Sun tribute
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'daveRecipient',
+            'daveHeadline',
+            'daveMessage',
+            'daveSolarVerseLines',
+            'daveMelodyNoteIds',
+            'daveBpm',
+            'daveSignature',
+            'updatedAt'
+          ]) ||
+          // Action 3: Full sanctuary cloud sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'motherRecipient',
+            'motherHeadline',
+            'motherMessage',
+            'motherBlessingLines',
+            'motherSignature',
+            'daveRecipient',
+            'daveHeadline',
+            'daveMessage',
+            'daveSolarVerseLines',
+            'daveMelodyNoteIds',
+            'daveBpm',
+            'daveSignature',
+            'updatedAt'
+          ])
+        )
+      );
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && existing().ownerId == request.auth.uid;
+
+      match /variations/{variationId} {
+        allow get: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(variationId)
+          && request.auth.uid == userId
+          && existing().ownerId == request.auth.uid
+          && hasExistingParentSanctuary(userId);
+
+        allow list: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && existing().ownerId == request.auth.uid
+          && hasExistingParentSanctuary(userId);
+
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(variationId)
+          && request.auth.uid == userId
+          && isValidSavedVariation(incoming())
+          && incoming().ownerId == userId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasCommittedParentSanctuary(userId);
+
+        allow update: if (
+          isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(variationId)
+          && request.auth.uid == userId
+          && isValidSavedVariation(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Update optical variation tuning & metadata
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'description',
+              'metadataLine',
+              'indexLabel',
+              'viewMode',
+              'sourceId',
+              'elephantMotif',
+              'symmetryFolds',
+              'rotationDeg',
+              'rotationSpeed',
+              'zoomScale',
+              'prismOffsetX',
+              'prismOffsetY',
+              'cyanAmberBalance',
+              'lotusRings',
+              'updatedAt'
+            ])
+          )
+          && hasExistingParentSanctuary(userId)
+        );
+
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(variationId)
+          && request.auth.uid == userId
+          && existing().ownerId == request.auth.uid
+          && hasExistingParentSanctuary(userId);
+      }
+    }
+  }
+}

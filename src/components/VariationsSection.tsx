@@ -9,6 +9,7 @@ interface VariationsSectionProps {
   onSelectPreset: (preset: MandalaPreset) => void;
   onSaveCustomPreset: (name: string) => void;
   onDeleteCustomPreset: (id: string) => void;
+  cloudSyncSlot?: React.ReactNode;
 }
 
 export const VariationsSection: React.FC<VariationsSectionProps> = ({
@@ -17,6 +18,7 @@ export const VariationsSection: React.FC<VariationsSectionProps> = ({
   onSelectPreset,
   onSaveCustomPreset,
   onDeleteCustomPreset,
+  cloudSyncSlot,
 }) => {
   const [nameInput, setNameInput] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -42,6 +44,7 @@ export const VariationsSection: React.FC<VariationsSectionProps> = ({
       aria-labelledby="variations-heading"
       className="py-16 border-t border-slate-800/80"
     >
+      {cloudSyncSlot}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-sky-400 mb-2">

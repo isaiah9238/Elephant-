@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "UserSanctuary": {
+      "title": "UserSanctuary",
+      "description": "Private user sanctuary storing personalized keepsake dedications for Mother's Evening Sanctuary and Dave's Peridot Gem of the Sun tribute without storing PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID owning this sanctuary.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "motherRecipient": {
+          "type": "string",
+          "description": "Recipient salutation for Mother's dedication card.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "motherHeadline": {
+          "type": "string",
+          "description": "Headline title for Mother's keepsake dedication.",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "motherMessage": {
+          "type": "string",
+          "description": "Personal heartfelt message for Mother's sanctuary.",
+          "minLength": 8,
+          "maxLength": 480
+        },
+        "motherBlessingLines": {
+          "type": "array",
+          "description": "1 to 4 lyrical evening blessing lines (each 1 to 120 characters)."
+        },
+        "motherSignature": {
+          "type": "string",
+          "description": "Closing signature on Mother's keepsake card.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "daveRecipient": {
+          "type": "string",
+          "description": "Recipient salutation for Dave's Peridot Gem of the Sun tribute.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "daveHeadline": {
+          "type": "string",
+          "description": "Headline title for Dave's Peridot solar tribute.",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "daveMessage": {
+          "type": "string",
+          "description": "Personal friendship tribute note for Dave.",
+          "minLength": 8,
+          "maxLength": 480
+        },
+        "daveSolarVerseLines": {
+          "type": "array",
+          "description": "1 to 4 solar olivine verse lines (each 1 to 120 characters)."
+        },
+        "daveMelodyNoteIds": {
+          "type": "array",
+          "description": "4 to 8 Raga Hamsadhwani chime note IDs (C5, D5, E5, G5, B5, C6, D6, E6)."
+        },
+        "daveBpm": {
+          "type": "integer",
+          "description": "Tempo in BPM for Dave's Solar Chime Riff (52 to 96)."
+        },
+        "daveSignature": {
+          "type": "string",
+          "description": "Closing signature on Dave's Peridot card.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when the sanctuary was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest sanctuary update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "motherRecipient",
+        "motherHeadline",
+        "motherMessage",
+        "motherBlessingLines",
+        "motherSignature",
+        "daveRecipient",
+        "daveHeadline",
+        "daveMessage",
+        "daveSolarVerseLines",
+        "daveMelodyNoteIds",
+        "daveBpm",
+        "daveSignature",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedVariation": {
+      "title": "SavedVariation",
+      "description": "User-saved crystalline mandala optical configuration scoped under the user's sanctuary.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID owning this variation.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display title of the saved mandala variation.",
+          "minLength": 2,
+          "maxLength": 42
+        },
+        "description": {
+          "type": "string",
+          "description": "Summary description of the optical tuning or Gemini reflection.",
+          "minLength": 2,
+          "maxLength": 360
+        },
+        "metadataLine": {
+          "type": "string",
+          "description": "Formatted optical metadata summary line.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "indexLabel": {
+          "type": "string",
+          "description": "Two-digit variation sequence label.",
+          "minLength": 1,
+          "maxLength": 8
+        },
+        "viewMode": {
+          "type": "string",
+          "description": "Mandala stage display mode.",
+          "maxLength": 20,
+          "enum": ["artwork", "kaleidoscope", "vector", "compare"]
+        },
+        "sourceId": {
+          "type": "string",
+          "description": "Selected crystal plate source identifier.",
+          "maxLength": 32,
+          "enum": [
+            "gemini-twin-star",
+            "peridot-sun",
+            "elephant-crystal",
+            "ganesha-lotus",
+            "diamond-reference"
+          ]
+        },
+        "elephantMotif": {
+          "type": "string",
+          "description": "Sacred vector centerpiece motif.",
+          "maxLength": 24,
+          "enum": ["gemini-prism", "peridot-sun", "ganesha-lotus", "classic-twin"]
+        },
+        "symmetryFolds": {
+          "type": "integer",
+          "description": "Even dihedral symmetry fold count (4 to 16)."
+        },
+        "rotationDeg": {
+          "type": "number",
+          "description": "Static rotation angle in degrees (0 to 360)."
+        },
+        "rotationSpeed": {
+          "type": "number",
+          "description": "Prism spin angular velocity in degrees per second (0 to 36)."
+        },
+        "zoomScale": {
+          "type": "number",
+          "description": "Kaleidoscope lens zoom factor (0.75 to 1.85)."
+        },
+        "prismOffsetX": {
+          "type": "number",
+          "description": "Normalized horizontal mirror offset (-0.35 to 0.35)."
+        },
+        "prismOffsetY": {
+          "type": "number",
+          "description": "Normalized vertical mirror offset (-0.35 to 0.35)."
+        },
+        "cyanAmberBalance": {
+          "type": "integer",
+          "description": "Color refraction balance percentage (0 to 100)."
+        },
+        "lotusRings": {
+          "type": "integer",
+          "description": "Concentric sacred geometry ring count (1 to 3)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when the variation was saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the variation was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "description",
+        "metadataLine",
+        "indexLabel",
+        "viewMode",
+        "sourceId",
+        "elephantMotif",
+        "symmetryFolds",
+        "rotationDeg",
+        "rotationSpeed",
+        "zoomScale",
+        "prismOffsetX",
+        "prismOffsetY",
+        "cyanAmberBalance",
+        "lotusRings",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/sanctuaries/{userId}": {
+      "schema": "UserSanctuary",
+      "description": "Root per-user sanctuary document keyed by authenticated userId containing personalized Mother's Evening Sanctuary and Dave's Peridot Gem of the Sun tributes."
+    },
+    "/sanctuaries/{userId}/variations/{variationId}": {
+      "schema": "SavedVariation",
+      "description": "Subcollection of user-saved crystalline mandala variations gated by parent sanctuary ownership."
+    }
+  }
+}

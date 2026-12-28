@@ -1,8 +1,44 @@
+# Dependencies & build outputs
 node_modules/
 build/
 dist/
 coverage/
 .DS_Store
 *.log
-.env*
+
+# Environment variables & local API keys (never commit real keys; keep .env.example)
+.env
+.env.*
+.env.local
+.env.*.local
 !.env.example
+.secrets
+.secrets.*
+*.secret
+*.secrets
+
+# Private API key files, tokens & service account credentials
+*api-key*
+*api_key*
+*apikey*
+*ims*key*
+*secret-key*
+*secret_key*
+*service-account*.json
+*service_account*.json
+*credentials*.json
+firebase-adminsdk*.json
+gcloud-key*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local Firebase & browser verification artifacts
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+.playwright-cli/

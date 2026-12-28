@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CloudSanctuaryBar } from './components/CloudSanctuaryBar';
 import { ControlDeck } from './components/ControlDeck';
 import { DavePeridotSection } from './components/DavePeridotSection';
 import { ExportModal } from './components/ExportModal';
@@ -13,6 +14,17 @@ import { KaleidoscopeStage } from './components/KaleidoscopeStage';
 import { LullabySection } from './components/LullabySection';
 import { MotherSanctuarySection } from './components/MotherSanctuarySection';
 import { VariationsSection } from './components/VariationsSection';
+import {
+  auth,
+  deleteVariationFromCloud,
+  hydrateOrInitializeCloudSanctuary,
+  onAuthStateChanged,
+  saveVariationToCloud,
+  signInWithGooglePopup,
+  signOutFromCloud,
+  syncSanctuaryDedicationsToCloud,
+  type User,
+} from './firebase';
 import {
   BreathPhaseState,
   DavePeridotTribute,
@@ -165,6 +177,25 @@ export default function App() {
     null
   );
 
+  // Optional Firebase Auth + Firestore private sanctuary sync state
+  const [authReady, setAuthReady] = useState(false);
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [isCloudSyncing, setIsCloudSyncing] = useState(false);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const [cloudSyncNotice, setCloudSyncNotice] = useState<string | null>(null);
+  const [lastCloudSyncedAt, setLastCloudSyncedAt] = useState<string | null>(null);
+  const hydratedUidRef = useRef<string | null>(null);
+  const latestSanctuaryRef = useRef({
+    mother: motherDedication,
+    dave: daveTribute,
+    variations: customPresets,
+  });
+  latestSanctuaryRef.current = {
+    mother: motherDedication,
+    dave: daveTribute,
+    variations: customPresets,
+  };
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stepIndexRef = useRef(0);
   const geminiStepIndexRef = useRef(0);
@@ -172,6 +203,52 @@ export default function App() {
   const noteClearTimerRef = useRef<number | null>(null);
 
   const allPresets = [...CURATED_PRESETS, ...customPresets];
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      setCloudUser(nextUser);
+      setAuthReady(true);
+
+      if (!nextUser) {
+        hydratedUidRef.current = null;
+        return;
+      }
+
+      if (hydratedUidRef.current === nextUser.uid) {
+        return;
+      }
+      hydratedUidRef.current = nextUser.uid;
+      setIsCloudSyncing(true);
+      setCloudSyncError(null);
+
+      const snapshot = latestSanctuaryRef.current;
+      hydrateOrInitializeCloudSanctuary(
+        nextUser,
+        snapshot.mother,
+        snapshot.dave,
+        snapshot.variations
+      )
+        .then((hydrated) => {
+          setMotherDedication(hydrated.mother);
+          setDaveTribute(hydrated.dave);
+          setCustomPresets(hydrated.variations);
+          setLastCloudSyncedAt(new Date().toISOString());
+          setCloudSyncNotice('Synced your sanctuary dedications and saved variations.');
+        })
+        .catch((err) => {
+          setCloudSyncError(
+            err instanceof Error
+              ? 'Could not load cloud sanctuary right now. Local saves remain active.'
+              : 'Cloud sync is temporarily unavailable.'
+          );
+        })
+        .finally(() => {
+          setIsCloudSyncing(false);
+        });
+    });
+
+    return unsubscribe;
+  }, []);
 
   const handleUpdateOptical = useCallback((patch: Partial<OpticalState>) => {
     setOptical((prev) => ({ ...prev, ...patch }));
@@ -403,16 +480,122 @@ export default function App() {
     }));
   };
 
+  const handleCloudSignIn = async () => {
+    setCloudSyncError(null);
+    setCloudSyncNotice(null);
+    setIsCloudSyncing(true);
+    try {
+      await signInWithGooglePopup();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (!msg.includes('auth/popup-closed-by-user')) {
+        setCloudSyncError('Google sign-in could not complete. Your local studio saves remain active.');
+      }
+    } finally {
+      setIsCloudSyncing(false);
+    }
+  };
+
+  const handleCloudSignOut = async () => {
+    setCloudSyncError(null);
+    setIsCloudSyncing(true);
+    try {
+      await signOutFromCloud();
+      setLastCloudSyncedAt(null);
+      setCloudSyncNotice('Signed out of cloud sync. Local browser saves remain active.');
+    } catch {
+      setCloudSyncError('Could not sign out right now.');
+    } finally {
+      setIsCloudSyncing(false);
+    }
+  };
+
+  const handleManualCloudSync = async () => {
+    if (!cloudUser) return;
+    setCloudSyncError(null);
+    setIsCloudSyncing(true);
+    try {
+      await syncSanctuaryDedicationsToCloud(
+        cloudUser,
+        motherDedication,
+        daveTribute
+      );
+      for (const preset of customPresets.slice(0, 20)) {
+        await saveVariationToCloud(
+          cloudUser,
+          preset,
+          motherDedication,
+          daveTribute
+        );
+      }
+      setLastCloudSyncedAt(new Date().toISOString());
+      setCloudSyncNotice(
+        `Synced sanctuary/${cloudUser.uid} and ${customPresets.length} custom variation${
+          customPresets.length === 1 ? '' : 's'
+        } to Firestore.`
+      );
+    } catch {
+      setCloudSyncError('Could not complete cloud sync right now. Local saves remain safe.');
+    } finally {
+      setIsCloudSyncing(false);
+    }
+  };
+
+  const handleSaveMotherDedication = (nextMother: MotherDedication) => {
+    setMotherDedication(nextMother);
+    if (cloudUser) {
+      void syncSanctuaryDedicationsToCloud(cloudUser, nextMother, daveTribute)
+        .then(() => {
+          setLastCloudSyncedAt(new Date().toISOString());
+        })
+        .catch(() => {
+          setCloudSyncError('Saved locally; cloud backup will retry next time you save.');
+        });
+    }
+  };
+
+  const handleSaveDaveTribute = (nextDave: DavePeridotTribute) => {
+    setDaveTribute(nextDave);
+    if (cloudUser) {
+      void syncSanctuaryDedicationsToCloud(cloudUser, motherDedication, nextDave)
+        .then(() => {
+          setLastCloudSyncedAt(new Date().toISOString());
+        })
+        .catch(() => {
+          setCloudSyncError('Saved locally; cloud backup will retry next time you save.');
+        });
+    }
+  };
+
   const handleSaveCustomPreset = (name: string) => {
     const created = createCustomPreset(name, optical, allPresets.length);
     setCustomPresets((prev) => [...prev, created]);
     setActivePresetId(created.id);
+    if (cloudUser) {
+      void saveVariationToCloud(
+        cloudUser,
+        created,
+        motherDedication,
+        daveTribute
+      )
+        .then(() => {
+          setLastCloudSyncedAt(new Date().toISOString());
+        })
+        .catch(() => {
+          setCloudSyncError('Variation saved locally; cloud backup could not complete.');
+        });
+    }
   };
 
   const handleDeleteCustomPreset = (id: string) => {
     setCustomPresets((prev) => prev.filter((p) => p.id !== id));
     if (activePresetId === id) {
       setActivePresetId(null);
+    }
+    if (cloudUser) {
+      void deleteVariationFromCloud(cloudUser, id).catch(() => {
+        setCloudSyncError('Removed locally; cloud removal could not complete.');
+      });
     }
   };
 
@@ -450,6 +633,16 @@ export default function App() {
     created.description = attunement.reflection;
     setCustomPresets((prev) => [...prev, created]);
     setActivePresetId(created.id);
+    if (cloudUser) {
+      void saveVariationToCloud(
+        cloudUser,
+        created,
+        motherDedication,
+        daveTribute
+      ).catch(() => {
+        setCloudSyncError('Variation saved locally; cloud backup could not complete.');
+      });
+    }
   };
 
   const handleSelectSleepTimer = (minutes: SleepTimerMinutes) => {
@@ -608,7 +801,13 @@ export default function App() {
               Gemini Twin-Star &amp; Crystalline Elephant Kaleidoscope
             </h1>
             <p className="mt-2 text-sm text-slate-400 leading-relaxed max-w-2xl">
-              Explore Gemini’s Castor-and-Pollux twin starlight prism, Dave’s Peridot &ldquo;Gem of the Sun&rdquo; solar olivine edition, and the lotus-crowned Bala Ganesha sanctuary across live dihedral mirror tubes, exportable vector facets, and pentatonic music-box chimes.
+              Explore Gemini’s Castor-and-Pollux twin starlight prism, Dave’s Peridot &ldquo;Gem of the Sun&rdquo; solar olivine edition, and the lotus-crowned Bala Ganesha sanctuary across live dihedral mirror tubes, exportable vector facets, and pentatonic music-box chimes.{' '}
+              <a
+                href="#cloud-sync"
+                className="text-sky-300 hover:text-sky-200 underline underline-offset-4 transition-colors whitespace-nowrap"
+              >
+                View Cloud Schema &amp; Backup
+              </a>
             </p>
             <div className="flex md:hidden flex-wrap items-center gap-3.5 mt-3 pt-2.5 border-t border-slate-800/70 text-xs font-medium text-slate-300">
               <a href="#for-mother" className="text-amber-300 hover:text-amber-200 underline-offset-4 hover:underline">
@@ -619,16 +818,16 @@ export default function App() {
                 For Dave
               </a>
               <span aria-hidden="true" className="text-slate-600">·</span>
+              <a href="#cloud-sync" className="text-sky-300 hover:text-sky-200 underline-offset-4 hover:underline">
+                Cloud Schema
+              </a>
+              <span aria-hidden="true" className="text-slate-600">·</span>
               <a href="#gemini" className="hover:text-white underline-offset-4 hover:underline">
                 Gemini
               </a>
               <span aria-hidden="true" className="text-slate-600">·</span>
               <a href="#variations" className="hover:text-white underline-offset-4 hover:underline">
                 Variations
-              </a>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <a href="#lullaby" className="hover:text-white underline-offset-4 hover:underline">
-                Lullaby
               </a>
             </div>
           </div>
@@ -669,7 +868,7 @@ export default function App() {
         <MotherSanctuarySection
           optical={optical}
           dedication={motherDedication}
-          onSaveDedication={setMotherDedication}
+          onSaveDedication={handleSaveMotherDedication}
           onApplyMotherSanctuaryPreset={handleApplyMotherSanctuaryPreset}
           isWarmEveningLight={isWarmEveningLight}
           onToggleWarmEveningLight={() => setIsWarmEveningLight((v) => !v)}
@@ -685,7 +884,7 @@ export default function App() {
         <DavePeridotSection
           optical={optical}
           tribute={daveTribute}
-          onSaveTribute={setDaveTribute}
+          onSaveTribute={handleSaveDaveTribute}
           onApplyDavePeridotOptics={handleApplyDavePeridotOptics}
           isDaveMelodyPlaying={isDaveMelodyPlaying}
           activeDaveMelodyStep={activeDaveMelodyStep}
@@ -713,6 +912,22 @@ export default function App() {
           onSelectPreset={handleSelectPreset}
           onSaveCustomPreset={handleSaveCustomPreset}
           onDeleteCustomPreset={handleDeleteCustomPreset}
+          cloudSyncSlot={
+            <CloudSanctuaryBar
+              authReady={authReady}
+              user={cloudUser}
+              isSyncing={isCloudSyncing}
+              syncError={cloudSyncError}
+              syncNotice={cloudSyncNotice}
+              lastSyncedLabel={lastCloudSyncedAt}
+              motherDedication={motherDedication}
+              daveTribute={daveTribute}
+              customPresets={customPresets}
+              onSignIn={handleCloudSignIn}
+              onSignOut={handleCloudSignOut}
+              onSyncNow={handleManualCloudSync}
+            />
+          }
         />
 
         {/* Bala Ganesha Cradle Lullaby & Crystal Chimes */}
@@ -744,6 +959,9 @@ export default function App() {
             </a>
             <a href="#for-dave" className="hover:text-slate-200 transition-colors">
               For Dave (Peridot)
+            </a>
+            <a href="#cloud-sync" className="hover:text-slate-200 transition-colors">
+              Cloud Backup
             </a>
             <a href="#lullaby" className="hover:text-slate-200 transition-colors">
               Cradle Lullaby
