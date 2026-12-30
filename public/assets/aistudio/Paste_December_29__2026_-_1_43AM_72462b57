@@ -1,0 +1,1435 @@
+https://github.com/isaiah9238/Elephant2-/blob/main/src%2Fcomponents%2FBirefringenceDiagram.tsx
+
+import React, { useState } from 'react';
+import {
+  BirefringenceMetrics,
+  PrismConfig,
+  SOURCE_CORE_IMAGE_PATH,
+  TWIN_PALETTES,
+  degToRad,
+} from '../utils/prismOptics';
+
+interface BirefringenceDiagramProps {
+  config: PrismConfig;
+  metrics: BirefringenceMetrics;
+  onToggleEmbedCore: () => void;
+}
+
+export const BirefringenceDiagram: React.FC<BirefringenceDiagramProps> = ({
+  config,
+  metrics,
+  onToggleEmbedCore,
+}) => {
+  const [imageFailed, setImageFailed] = useState(false);
+  const palette = TWIN_PALETTES[config.paletteId];
+
+  // SVG Ray Coordinates (ViewBox 0 0 680 310)
+  // Entry point on left crystal face of equilateral prism:
+  // Prism vertices: Apex (330, 42), BottomLeft (205, 258), BottomRight (455, 258)
+  const entryX = 264;
+  const entryY = 156;
+
+  // Incoming incident ray angle relative to left face normal
+  const incidentVisualRad = degToRad(180 + (config.incidentAngleDeg - 42) * 0.45);
+  const sourceX = entryX + Math.cos(incidentVisualRad) * 185;
+  const sourceY = entryY + Math.sin(incidentVisualRad) * 115;
+
+  // Inside crystal: Yellow ordinary ray bends less; Blue extraordinary ray bends further down
+  const internalSpread = 12 + (config.birefringenceDelta - 0.02) * 240;
+  const exitYellowX = 402;
+  const exitYellowY = 166 - internalSpread * 0.25;
+  const exitBlueX = 415;
+  const exitBlueY = 188 + internalSpread * 0.42;
+
+  // Emerging refracted twin rays on the right
+  const outYellowEndX = 632;
+  const outYellowEndY = exitYellowY + 22 + (config.incidentAngleDeg - 30) * 0.55;
+  const outBlueEndX = 632;
+  const outBlueEndY = exitBlueY + 52 + internalSpread * 0.9 + (config.incidentAngleDeg - 30) * 0.65;
+
+  return (
+    <section
+      id="twin-optics"
+      aria-labelledby="twin-optics-heading"
+      className="py-16 border-t border-slate-800/80"
+    >
+      <div className="max-w-[1200px] mx-auto px-6">
+        <div className="max-w-2xl mb-10">
+          <p className="text-xs text-slate-400 mb-2">
+            <span>Newtonian Dispersion</span>
+            <span aria-hidden="true" className="mx-2">·</span>
+            <span>Olivine Double Refraction</span>
+            <span aria-hidden="true" className="mx-2">·</span>
+            <span>Snell’s Law Live Model</span>
+          </p>
+          <h2
+            id="twin-optics-heading"
+            className="text-2xl sm:text-3xl font-semibold text-slate-50 tracking-wide [text-wrap:balance]"
+          >
+            How the Peridot Twin Splits Light Into Yellow &amp; Blue
+          </h2>
+          <p className="mt-3 text-base text-slate-300 leading-relaxed">
+            Isaac Newton demonstrated that a crystal prism reveals the hidden architecture within a
+            single beam of white light. Natural peridot exhibits strong optical birefringence,
+            dividing each entering ray into twin polarized paths—rendered here as a warm golden
+            ordinary ray and a cerulean-blue extraordinary ray.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          {/* Live SVG Birefringence Cross-Section */}
+          <div className="lg:col-span-8 rounded-xl border border-slate-800 bg-[#0B1124] p-6 flex flex-col justify-between">
+            <div className="flex flex-wrap items-baseline justify-between gap-4 mb-4">
+              <h3 className="text-lg font-semibold text-slate-100">
+                01. Live Twin Refraction Cross-Section
+              </h3>
+              <div className="text-xs font-mono tabular-nums text-slate-400">
+                <span>n_Y = {metrics.nYellow.toFixed(3)}</span>
+                <span aria-hidden="true" className="mx-2">·</span>
+                <span>n_B = {metrics.nBlue.toFixed(3)}</span>
+                <span aria-hidden="true" className="mx-2">·</span>
+                <span>Split Δθ = {metrics.angularSplitDeg.toFixed(2)}°</span>
+              </div>
+            </div>
+
+            <div className="w-full overflow-hidden rounded-lg bg-[#070B18] border border-slate-800/80 p-3">
+              <svg
+                viewBox="0 0 680 310"
+                role="img"
+                aria-label={`Optical ray diagram showing incident beam at ${config.incidentAngleDeg} degrees splitting into a yellow ray at ${metrics.refractionYellowDeg} degrees and a blue ray at ${metrics.refractionBlueDeg} degrees.`}
+                className="w-full h-auto"
+              >
+                <defs>
+                  <radialGradient id="diagramCoreGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+                    <stop offset="40%" stopColor="#93C5FD" stopOpacity="0.65" />
+                    <stop offset="100%" stopColor="#1E3A8A" stopOpacity="0" />
+                  </radialGradient>
+                  <linearGradient id="crystalBody" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.16" />
+                    <stop offset="50%" stopColor="#FACC15" stopOpacity="0.10" />
+                    <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0.20" />
+                  </linearGradient>
+                </defs>
+
+                {/* Subtle reference grid lines */}
+                <line x1="40" y1="258" x2="640" y2="258" stroke="#1E293B" strokeWidth="1" />
+                <line
+                  x1={entryX - 55}
+                  y1={entryY - 32}
+                  x2={entryX + 55}
+                  y2={entryY + 32}
+                  stroke="#475569"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
+                />
+
+                {/* Incoming White-Blue Incident Beam */}
+                <line
+                  x1={sourceX}
+                  y1={sourceY}
+                  x2={entryX}
+                  y2={entryY}
+                  stroke="#E0F2FE"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+                <circle cx={sourceX} cy={sourceY} r="24" fill="url(#diagramCoreGlow)" />
+                <circle cx={sourceX} cy={sourceY} r="6" fill="#FFFFFF" />
+
+                {/* Faceted Equilateral Peridot Crystal Prism */}
+                <polygon
+                  points="330,42 205,258 455,258"
+                  fill="url(#crystalBody)"
+                  stroke={palette.crystalEdge}
+                  strokeWidth="2"
+                />
+                {/* Inner twin facet bevel */}
+                <polygon
+                  points="330,68 228,244 432,244"
+                  fill="none"
+                  stroke="#38BDF8"
+                  strokeOpacity="0.28"
+                  strokeWidth="1"
+                />
+
+                {/* Internal Yellow Ordinary Ray */}
+                <line
+                  x1={entryX}
+                  y1={entryY}
+                  x2={exitYellowX}
+                  y2={exitYellowY}
+                  stroke={palette.yellowPrimary}
+                  strokeWidth="2.8"
+                />
+                {/* Emerging Yellow Ordinary Ray */}
+                <line
+                  x1={exitYellowX}
+                  y1={exitYellowY}
+                  x2={outYellowEndX}
+                  y2={outYellowEndY}
+                  stroke={palette.yellowPrimary}
+                  strokeWidth="3.4"
+                  strokeLinecap="round"
+                />
+                <circle cx={outYellowEndX} cy={outYellowEndY} r="4.5" fill={palette.yellowCore} />
+
+                {/* Internal Blue Extraordinary Ray */}
+                <line
+                  x1={entryX}
+                  y1={entryY}
+                  x2={exitBlueX}
+                  y2={exitBlueY}
+                  stroke={palette.bluePrimary}
+                  strokeWidth="2.8"
+                />
+                {/* Emerging Blue Extraordinary Ray */}
+                <line
+                  x1={exitBlueX}
+                  y1={exitBlueY}
+                  x2={outBlueEndX}
+                  y2={outBlueEndY}
+                  stroke={palette.bluePrimary}
+                  strokeWidth="3.4"
+                  strokeLinecap="round"
+                />
+                <circle cx={outBlueEndX} cy={outBlueEndY} r="4.5" fill={palette.blueCore} />
+
+                {/* Entry refraction vertex */}
+                <circle cx={entryX} cy={entryY} r="4" fill="#FFFFFF" />
+
+                {/* Clean Diagram Labels */}
+                <text x={sourceX - 10} y={sourceY - 28} fill="#CBD5E1" fontSize="12" fontFamily="IBM Plex Mono, monospace">
+                  θ_i = {config.incidentAngleDeg}°
+                </text>
+                <text x="275" y="282" fill="#94A3B8" fontSize="12" fontFamily="Plus Jakarta Sans, sans-serif">
+                  Peridot Twin Crystal (60° Apex)
+                </text>
+                <text
+                  x={outYellowEndX - 10}
+                  y={outYellowEndY - 14}
+                  textAnchor="end"
+                  fill={palette.yellowCore}
+                  fontSize="12"
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  Yellow Twin (θ_Y {metrics.refractionYellowDeg}°)
+                </text>
+                <text
+                  x={outBlueEndX - 10}
+                  y={Math.min(300, outBlueEndY + 18)}
+                  textAnchor="end"
+                  fill={palette.blueCore}
+                  fontSize="12"
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  Blue Twin (θ_B {metrics.refractionBlueDeg}°)
+                </text>
+              </svg>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+              <span>
+                Formula: <code className="font-mono text-slate-200">n₁ · sin(θ_i) = n_{'{Y,B}'} · sin(θ_{'{Y,B}'})</code>
+              </span>
+              <span className="font-mono tabular-nums">
+                Yellow Deviation {metrics.deviationYellowDeg}° · Blue Deviation {metrics.deviationBlueDeg}°
+              </span>
+            </div>
+          </div>
+
+          {/* Attached Radiant Core Source Reference Card */}
+          <div className="lg:col-span-4 rounded-xl border border-slate-800 bg-[#0B1124] p-6 flex flex-col justify-between">
+            <div>
+              <h3 className="text-lg font-semibold text-slate-100">
+                02. Source Light Singularity
+              </h3>
+              <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+                The radiant white-blue light sphere at the center of the prism mandala acts as the
+                pure incident source before crystal birefringence divides it into yellow and blue
+                twin symmetries.
+              </p>
+
+              <div className="mt-5 relative aspect-square w-full max-w-[240px] mx-auto rounded-lg overflow-hidden border border-slate-800 bg-[#050814] flex items-center justify-center">
+                {!imageFailed ? (
+                  <img
+                    src={SOURCE_CORE_IMAGE_PATH}
+                    alt="Radiant white-blue spherical light source embedded at the heart of the Peridot Twin prism"
+                    referrerPolicy="no-referrer"
+                    onError={() => setImageFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div
+                    role="img"
+                    aria-label="Radiant white-blue light sphere fallback"
+                    className="w-full h-full flex items-center justify-center bg-[radial-gradient(circle,#ffffff_0%,#60a5fa_22%,#0b1328_68%)]"
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-4">
+              <span className="text-xs text-slate-300">
+                Core Halo Overlay: {config.embedSourceCore ? 'Active in Mandala' : 'Hidden'}
+              </span>
+              <button
+                type="button"
+                onClick={onToggleEmbedCore}
+                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-700 bg-slate-800/80 text-slate-100 hover:bg-slate-700/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+              >
+                {config.embedSourceCore ? 'Hide Core Halo' : 'Embed Core Halo'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+https://github.com/isaiah9238/Elephant2-/blob/main/src%2Fcomponents%2FDedicationSection.tsx
+
+import React, { useEffect, useState } from 'react';
+import {
+  DEFAULT_INSCRIPTION,
+  DedicationInscription,
+  validateInscription,
+} from '../utils/prismOptics';
+
+interface DedicationSectionProps {
+  inscription: DedicationInscription;
+  onSaveInscription: (next: DedicationInscription) => void;
+  onExportPng: () => void;
+}
+
+export const DedicationSection: React.FC<DedicationSectionProps> = ({
+  inscription,
+  onSaveInscription,
+  onExportPng,
+}) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState<DedicationInscription>(inscription);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft(inscription);
+  }, [inscription]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const result = validateInscription(draft);
+    if (!result.valid) {
+      setErrorMsg(result.error);
+      setSavedNotice(null);
+      return;
+    }
+    setErrorMsg(null);
+    onSaveInscription(result.value);
+    setIsEditing(false);
+    setSavedNotice('Keepsake dedication updated and saved.');
+  };
+
+  const handleResetOriginal = () => {
+    setDraft(DEFAULT_INSCRIPTION);
+    setErrorMsg(null);
+    onSaveInscription(DEFAULT_INSCRIPTION);
+    setIsEditing(false);
+    setSavedNotice('Restored original Peridot Twin dedication.');
+  };
+
+  return (
+    <section
+      id="dedication"
+      aria-labelledby="dedication-heading"
+      className="py-16 border-t border-slate-800/80"
+    >
+      <div className="max-w-[1200px] mx-auto px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* Keepsake Plaque Display */}
+          <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#0B1124] p-8">
+            <p className="text-xs text-amber-300/90 tracking-wide mb-3">
+              <span>Peridot Twin Keepsake Dedication</span>
+              <span aria-hidden="true" className="mx-2 text-slate-500">·</span>
+              <span className="text-sky-300">Yellow &amp; Blue Crystal Edition</span>
+            </p>
+
+            <h2
+              id="dedication-heading"
+              className="text-2xl sm:text-3xl font-semibold text-slate-50 tracking-wide [text-wrap:balance]"
+            >
+              {inscription.headline}
+            </h2>
+
+            <p className="mt-4 text-base text-slate-200 leading-relaxed">
+              {inscription.blessing}
+            </p>
+
+            <dl className="mt-8 pt-6 border-t border-slate-800/90 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div>
+                <dt className="text-xs text-slate-400">For My Son (Prism Recipient)</dt>
+                <dd className="mt-1 text-base font-semibold text-amber-300 break-all">
+                  <a
+                    href={`mailto:${inscription.recipientEmail}`}
+                    className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                  >
+                    {inscription.recipientEmail}
+                  </a>
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-xs text-slate-400">His Best Friend</dt>
+                <dd className="mt-1 text-base font-semibold text-sky-300 break-all">
+                  <a
+                    href={`mailto:${inscription.bestFriendEmail}`}
+                    className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+                  >
+                    {inscription.bestFriendEmail}
+                  </a>
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-8 pt-6 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-4">
+              <div className="text-xs text-slate-400">
+                <span>PNG Export Stamp: {inscription.stampOnExport ? 'Included' : 'Off'}</span>
+                <span aria-hidden="true" className="mx-2">·</span>
+                <span>Newtonian Prism Mandala Series</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditing((prev) => !prev);
+                    setErrorMsg(null);
+                    setSavedNotice(null);
+                  }}
+                  aria-expanded={isEditing}
+                  className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-700 bg-slate-800/80 text-slate-100 hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+                >
+                  {isEditing ? 'Close Editor' : 'Edit Inscription'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onExportPng}
+                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-slate-950 hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                >
+                  Download Stamped PNG
+                </button>
+              </div>
+            </div>
+
+            {savedNotice && (
+              <p role="status" className="mt-4 text-xs text-sky-300">
+                {savedNotice}
+              </p>
+            )}
+          </div>
+
+          {/* Right Column: Editorial Context or Active Inscription Form */}
+          <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#0B1124] p-7">
+            {!isEditing ? (
+              <div>
+                <h3 className="text-lg font-semibold text-slate-100">
+                  The Story of the Twin Rays
+                </h3>
+                <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+                  Peridot crystals formed deep in celestial and volcanic mantles carry a rare gift
+                  known as double refraction: every single beam of light entering the gem emerges as
+                  inseparable twins.
+                </p>
+                <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+                  In this Yellow &amp; Blue Twin Prism, warm solar yellow and clear sapphire blue
+                  orbit the same luminous center—honoring family, Mema’s lasting friendship, and the
+                  enduring bond between <span className="text-amber-200">{inscription.recipientEmail}</span>{' '}
+                  and <span className="text-sky-200">{inscription.bestFriendEmail}</span>.
+                </p>
+
+                <div className="mt-6 pt-5 border-t border-slate-800/80 flex items-center justify-between gap-4">
+                  <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={inscription.stampOnExport}
+                      onChange={(e) =>
+                        onSaveInscription({
+                          ...inscription,
+                          stampOnExport: e.target.checked,
+                        })
+                      }
+                      className="w-4 h-4 rounded border-slate-600 accent-amber-400"
+                    />
+                    <span>Include dedication plaque on exported PNG</span>
+                  </label>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} noValidate aria-label="Edit keepsake dedication">
+                <h3 className="text-lg font-semibold text-slate-100 mb-4">
+                  Customize Keepsake Inscription
+                </h3>
+
+                <div className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="inscription-headline"
+                      className="block text-xs font-semibold text-slate-300 mb-1.5"
+                    >
+                      Dedication Title
+                    </label>
+                    <input
+                      id="inscription-headline"
+                      type="text"
+                      value={draft.headline}
+                      onChange={(e) => setDraft({ ...draft, headline: e.target.value })}
+                      className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#070B18] border border-slate-700 text-slate-100 focus-visible:outline-2 focus-visible:outline-sky-400"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="recipient-email"
+                        className="block text-xs font-semibold text-slate-300 mb-1.5"
+                      >
+                        Son’s Email
+                      </label>
+                      <input
+                        id="recipient-email"
+                        type="email"
+                        value={draft.recipientEmail}
+                        onChange={(e) => setDraft({ ...draft, recipientEmail: e.target.value })}
+                        className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#070B18] border border-slate-700 text-slate-100 focus-visible:outline-2 focus-visible:outline-sky-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="friend-email"
+                        className="block text-xs font-semibold text-slate-300 mb-1.5"
+                      >
+                        Best Friend’s Email
+                      </label>
+                      <input
+                        id="friend-email"
+                        type="email"
+                        value={draft.bestFriendEmail}
+                        onChange={(e) => setDraft({ ...draft, bestFriendEmail: e.target.value })}
+                        className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#070B18] border border-slate-700 text-slate-100 focus-visible:outline-2 focus-visible:outline-sky-400"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="inscription-blessing"
+                      className="block text-xs font-semibold text-slate-300 mb-1.5"
+                    >
+                      Personal Blessing &amp; Note
+                    </label>
+                    <textarea
+                      id="inscription-blessing"
+                      rows={3}
+                      value={draft.blessing}
+                      onChange={(e) => setDraft({ ...draft, blessing: e.target.value })}
+                      className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#070B18] border border-slate-700 text-slate-100 focus-visible:outline-2 focus-visible:outline-sky-400"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.stampOnExport}
+                      onChange={(e) => setDraft({ ...draft, stampOnExport: e.target.checked })}
+                      className="w-4 h-4 rounded border-slate-600 accent-amber-400"
+                    />
+                    <span>Stamp dedication onto exported Mandala PNG</span>
+                  </label>
+
+                  {errorMsg && (
+                    <p role="alert" className="text-xs text-rose-400 font-medium">
+                      {errorMsg}
+                    </p>
+                  )}
+
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={handleResetOriginal}
+                      className="px-3.5 py-2 text-xs font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Restore Default
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraft(inscription);
+                          setErrorMsg(null);
+                          setIsEditing(false);
+                        }}
+                        className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-2 text-xs font-semibold rounded-lg bg-sky-400 text-slate-950 hover:bg-sky-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Save Inscription
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+
+
+import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import {
+  DedicationInscription,
+  PrismConfig,
+  SOURCE_CORE_IMAGE_PATH,
+  TWIN_PALETTES,
+  computeBirefringence,
+  degToRad,
+  generateMandalaPetals,
+} from '../utils/prismOptics';
+
+export interface PeridotPrismCanvasHandle {
+  exportKeepsakePng: () => string | null;
+  nudgeRotationDeg: (deltaDeg: number) => void;
+  triggerPulse: () => void;
+}
+
+interface PeridotPrismCanvasProps {
+  config: PrismConfig;
+  isPlaying: boolean;
+  inscription: DedicationInscription;
+}
+
+interface PulseWave {
+  bornMs: number;
+  durationMs: number;
+}
+
+function drawPrismMandalaScene(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  config: PrismConfig,
+  phaseRad: number,
+  coreImg: CanvasImageSource | null,
+  pulses: PulseWave[],
+  nowMs: number,
+  stampInscription?: DedicationInscription,
+) {
+  const cx = width / 2;
+  const cy = stampInscription ? height * 0.465 : height / 2;
+  const minDim = Math.min(width, stampInscription ? height * 0.88 : height);
+  const outerRadius = minDim * 0.42;
+  const palette = TWIN_PALETTES[config.paletteId];
+  const metrics = computeBirefringence(config);
+  const petals = generateMandalaPetals(config, outerRadius, phaseRad);
+
+  ctx.save();
+  ctx.clearRect(0, 0, width, height);
+
+  // 1. Deep nocturnal celestial canvas matching attached light-core reference
+  const bgGrad = ctx.createRadialGradient(cx, cy, minDim * 0.03, cx, cy, minDim * 0.72);
+  bgGrad.addColorStop(0, '#13203D');
+  bgGrad.addColorStop(0.38, '#0B1328');
+  bgGrad.addColorStop(0.75, '#070B18');
+  bgGrad.addColorStop(1, '#040711');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // 2. Embed attached luminous core halo behind crystal facets when enabled (feathered circular mask)
+  if (config.embedSourceCore && coreImg) {
+    const imgSize = outerRadius * 1.32;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(coreImg, cx - imgSize / 2, cy - imgSize / 2, imgSize, imgSize);
+    ctx.restore();
+  }
+
+  // 3. Subtle Newtonian protractor rings & degree ticks
+  ctx.save();
+  ctx.translate(cx, cy);
+  const ringRadii = [outerRadius * 0.36, outerRadius * 0.64, outerRadius * 0.92, outerRadius * 1.04];
+  ringRadii.forEach((r, idx) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.strokeStyle =
+      idx % 2 === 0 ? 'rgba(186, 230, 253, 0.13)' : 'rgba(250, 204, 21, 0.12)';
+    ctx.lineWidth = idx === 3 ? 1.25 : 0.9;
+    if (idx === 1) {
+      ctx.setLineDash([3, 6]);
+    } else {
+      ctx.setLineDash([]);
+    }
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Fine degree ticks around outer optical ring
+  const tickRing = outerRadius * 1.04;
+  for (let d = 0; d < 72; d++) {
+    const a = (d * Math.PI * 2) / 72;
+    const inner = d % 6 === 0 ? tickRing - 8 : tickRing - 4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+    ctx.lineTo(Math.cos(a) * tickRing, Math.sin(a) * tickRing);
+    ctx.strokeStyle =
+      d % 6 === 0 ? 'rgba(224, 242, 254, 0.28)' : 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = d % 6 === 0 ? 1.2 : 0.8;
+    ctx.stroke();
+  }
+
+  // 4. Interactive harmonic pulse waves
+  for (const pulse of pulses) {
+    const elapsed = nowMs - pulse.bornMs;
+    if (elapsed >= 0 && elapsed <= pulse.durationMs) {
+      const t = elapsed / pulse.durationMs;
+      const ease = 1 - Math.pow(1 - t, 3);
+      const r = outerRadius * (0.14 + ease * 0.96);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(250, 204, 21, ${(1 - t) * 0.45})`;
+      ctx.lineWidth = 2.2 * (1 - t * 0.5);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - t) * 0.48})`;
+      ctx.lineWidth = 1.8 * (1 - t * 0.5);
+      ctx.stroke();
+    }
+  }
+
+  // 5. Additive Twin Birefringent Mandala Petals (Blue Extraordinary & Yellow Ordinary)
+  ctx.globalCompositeOperation = 'lighter';
+
+  // Secondary harmonic lattice threads linking adjacent twin tips
+  ctx.beginPath();
+  for (let i = 0; i < petals.length; i++) {
+    const curr = petals[i];
+    const next = petals[(i + 1) % petals.length];
+    ctx.moveTo(curr.yellowTip.x, curr.yellowTip.y);
+    ctx.lineTo(curr.blueTip.x, curr.blueTip.y);
+    ctx.lineTo(next.yellowTip.x, next.yellowTip.y);
+  }
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Blue Extraordinary Prism Petals
+  for (const p of petals) {
+    const blueGrad = ctx.createLinearGradient(0, 0, p.blueTip.x, p.blueTip.y);
+    blueGrad.addColorStop(0, `rgba(224, 242, 254, ${0.38 * metrics.blueIntensity})`);
+    blueGrad.addColorStop(0.45, palette.blueGlow);
+    blueGrad.addColorStop(1, `rgba(14, 165, 233, ${0.12 * metrics.blueIntensity})`);
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(p.blueLeft.x, p.blueLeft.y);
+    ctx.lineTo(p.blueTip.x, p.blueTip.y);
+    ctx.lineTo(p.blueRight.x, p.blueRight.y);
+    ctx.closePath();
+    ctx.fillStyle = blueGrad;
+    ctx.fill();
+
+    ctx.strokeStyle = palette.bluePrimary;
+    ctx.globalAlpha = 0.42 + 0.42 * metrics.blueIntensity;
+    ctx.lineWidth = 1.35;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Central laser spine for blue ray
+    ctx.beginPath();
+    ctx.moveTo(p.facetVertex.x * 0.45, p.facetVertex.y * 0.45);
+    ctx.lineTo(p.blueTip.x, p.blueTip.y);
+    ctx.strokeStyle = palette.blueCore;
+    ctx.globalAlpha = 0.35 * metrics.blueIntensity;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Yellow Ordinary Prism Petals
+  for (const p of petals) {
+    const yellowGrad = ctx.createLinearGradient(0, 0, p.yellowTip.x, p.yellowTip.y);
+    yellowGrad.addColorStop(0, `rgba(254, 249, 195, ${0.40 * metrics.yellowIntensity})`);
+    yellowGrad.addColorStop(0.48, palette.yellowGlow);
+    yellowGrad.addColorStop(1, `rgba(250, 204, 21, ${0.12 * metrics.yellowIntensity})`);
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(p.yellowLeft.x, p.yellowLeft.y);
+    ctx.lineTo(p.yellowTip.x, p.yellowTip.y);
+    ctx.lineTo(p.yellowRight.x, p.yellowRight.y);
+    ctx.closePath();
+    ctx.fillStyle = yellowGrad;
+    ctx.fill();
+
+    ctx.strokeStyle = palette.yellowPrimary;
+    ctx.globalAlpha = 0.44 + 0.44 * metrics.yellowIntensity;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Central laser spine for yellow ray
+    ctx.beginPath();
+    ctx.moveTo(p.facetVertex.x * 0.45, p.facetVertex.y * 0.45);
+    ctx.lineTo(p.yellowTip.x, p.yellowTip.y);
+    ctx.strokeStyle = palette.yellowCore;
+    ctx.globalAlpha = 0.38 * metrics.yellowIntensity;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // 6. Twin Interlocking Newtonian Equilateral Prisms (Yellow Triangle + Blue Counter-Triangle)
+  const prismR = outerRadius * 0.46;
+  const splitHalf = degToRad(metrics.angularSplitDeg * 2.5 + 6);
+
+  // Blue Prism Triangle
+  ctx.beginPath();
+  for (let k = 0; k < 3; k++) {
+    const a = -phaseRad * 0.6 + splitHalf + (k * Math.PI * 2) / 3 - Math.PI / 2;
+    const vx = Math.cos(a) * prismR;
+    const vy = Math.sin(a) * prismR;
+    if (k === 0) ctx.moveTo(vx, vy);
+    else ctx.lineTo(vx, vy);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = palette.bluePrimary;
+  ctx.lineWidth = 2.0;
+  ctx.globalAlpha = 0.78;
+  ctx.stroke();
+
+  // Yellow Prism Triangle
+  ctx.beginPath();
+  for (let k = 0; k < 3; k++) {
+    const a = phaseRad * 0.6 - splitHalf + (k * Math.PI * 2) / 3 + Math.PI / 2;
+    const vx = Math.cos(a) * prismR;
+    const vy = Math.sin(a) * prismR;
+    if (k === 0) ctx.moveTo(vx, vy);
+    else ctx.lineTo(vx, vy);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = palette.yellowPrimary;
+  ctx.lineWidth = 2.0;
+  ctx.globalAlpha = 0.82;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // 7. Faceted Peridot Crystal Crown Table & Tip Jewels
+  ctx.beginPath();
+  petals.forEach((p, idx) => {
+    if (idx === 0) ctx.moveTo(p.facetVertex.x, p.facetVertex.y);
+    else ctx.lineTo(p.facetVertex.x, p.facetVertex.y);
+  });
+  ctx.closePath();
+  ctx.strokeStyle = palette.crystalEdge;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Jewel nodes at yellow and blue tips
+  for (const p of petals) {
+    ctx.beginPath();
+    ctx.arc(p.yellowTip.x, p.yellowTip.y, 2.7, 0, Math.PI * 2);
+    ctx.fillStyle = palette.yellowCore;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(p.blueTip.x, p.blueTip.y, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = palette.blueCore;
+    ctx.fill();
+  }
+
+  // 8. Radiant Central Singularity Core (matching attached white-blue sphere reference)
+  const coreRadius = outerRadius * 0.14;
+  const outerHalo = ctx.createRadialGradient(0, 0, coreRadius * 0.1, 0, 0, coreRadius * 2.8);
+  outerHalo.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+  outerHalo.addColorStop(0.24, 'rgba(186, 230, 253, 0.72)');
+  outerHalo.addColorStop(0.55, 'rgba(250, 204, 21, 0.24)');
+  outerHalo.addColorStop(1, 'rgba(14, 165, 233, 0)');
+  ctx.beginPath();
+  ctx.arc(0, 0, coreRadius * 2.8, 0, Math.PI * 2);
+  ctx.fillStyle = outerHalo;
+  ctx.fill();
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.beginPath();
+  ctx.arc(0, 0, coreRadius * 0.56, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.shadowColor = '#7DD3FC';
+  ctx.shadowBlur = 22;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.restore(); // exit translate(cx, cy)
+
+  // 9. Optional Keepsake Inscription Footer on Exported PNG
+  if (stampInscription) {
+    const footerY = height - 118;
+    ctx.fillStyle = 'rgba(7, 11, 24, 0.86)';
+    ctx.fillRect(64, footerY - 34, width - 128, 102);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(64, footerY - 34, width - 128, 102);
+
+    ctx.fillStyle = '#FEF08A';
+    ctx.font = '600 24px "Fraunces", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(stampInscription.headline, cx, footerY + 2);
+
+    ctx.fillStyle = '#BAE6FD';
+    ctx.font = '400 17px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(
+      `For ${stampInscription.recipientEmail} · Best Friend ${stampInscription.bestFriendEmail}`,
+      cx,
+      footerY + 36,
+    );
+  }
+
+  ctx.restore();
+}
+
+export const PeridotPrismCanvas = React.forwardRef<
+  PeridotPrismCanvasHandle,
+  PeridotPrismCanvasProps
+>(function PeridotPrismCanvas({ config, isPlaying, inscription }, ref) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const configRef = useRef<PrismConfig>(config);
+  const playingRef = useRef<boolean>(isPlaying);
+  const inscriptionRef = useRef<DedicationInscription>(inscription);
+  const phaseRef = useRef<number>(-Math.PI / 12);
+  const coreImageRef = useRef<CanvasImageSource | null>(null);
+  const pulsesRef = useRef<PulseWave[]>([]);
+  const requestDrawRef = useRef<(() => void) | null>(null);
+  const dragStateRef = useRef<{ active: boolean; startAngle: number; initialPhase: number }>({
+    active: false,
+    startAngle: 0,
+    initialPhase: 0,
+  });
+
+  const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    configRef.current = config;
+    requestDrawRef.current?.();
+  }, [config]);
+
+  useEffect(() => {
+    playingRef.current = isPlaying;
+    requestDrawRef.current?.();
+  }, [isPlaying]);
+
+  useEffect(() => {
+    inscriptionRef.current = inscription;
+  }, [inscription]);
+
+  // Preload attached light-core asset once and feather into a circular alpha mask
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 512;
+      const offscreen = document.createElement('canvas');
+      offscreen.width = size;
+      offscreen.height = size;
+      const octx = offscreen.getContext('2d');
+      if (octx) {
+        octx.drawImage(img, 0, 0, size, size);
+        octx.globalCompositeOperation = 'destination-in';
+        const mask = octx.createRadialGradient(
+          size / 2,
+          size / 2,
+          size * 0.05,
+          size / 2,
+          size / 2,
+          size * 0.46,
+        );
+        mask.addColorStop(0, 'rgba(0,0,0,1)');
+        mask.addColorStop(0.65, 'rgba(0,0,0,0.85)');
+        mask.addColorStop(1, 'rgba(0,0,0,0)');
+        octx.fillStyle = mask;
+        octx.fillRect(0, 0, size, size);
+        coreImageRef.current = offscreen;
+      } else {
+        coreImageRef.current = img;
+      }
+      requestDrawRef.current?.();
+    };
+    img.src = SOURCE_CORE_IMAGE_PATH;
+  }, []);
+
+  useImperativeHandle(ref, () => ({
+    exportKeepsakePng: () => {
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = 1600;
+      exportCanvas.height = 1600;
+      const exportCtx = exportCanvas.getContext('2d');
+      if (!exportCtx) return null;
+
+      const currentInscription = inscriptionRef.current;
+      drawPrismMandalaScene(
+        exportCtx,
+        1600,
+        1600,
+        configRef.current,
+        phaseRef.current,
+        coreImageRef.current,
+        [],
+        performance.now(),
+        currentInscription.stampOnExport ? currentInscription : undefined,
+      );
+      return exportCanvas.toDataURL('image/png');
+    },
+    nudgeRotationDeg: (deltaDeg: number) => {
+      phaseRef.current += degToRad(deltaDeg);
+      requestDrawRef.current?.();
+    },
+    triggerPulse: () => {
+      pulsesRef.current = [
+        ...pulsesRef.current.slice(-4),
+        { bornMs: performance.now(), durationMs: 1300 },
+      ];
+      requestDrawRef.current?.();
+    },
+  }));
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let rafId = 0;
+    let timerId = 0;
+    let scheduled = false;
+    let lastTime = performance.now();
+
+    const drawNow = (now: number) => {
+      scheduled = false;
+      const dtSec = Math.min(0.12, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const isAnimatingOrbit =
+        playingRef.current &&
+        !prefersReducedMotion &&
+        !dragStateRef.current.active &&
+        configRef.current.rotationRpm > 0;
+
+      if (isAnimatingOrbit) {
+        const radPerSec = (configRef.current.rotationRpm * Math.PI * 2) / 60;
+        phaseRef.current = (phaseRef.current + radPerSec * dtSec) % (Math.PI * 2);
+      }
+
+      if (pulsesRef.current.length > 0) {
+        pulsesRef.current = pulsesRef.current.filter((p) => now - p.bornMs <= p.durationMs);
+      }
+
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        drawPrismMandalaScene(
+          ctx,
+          canvas.width,
+          canvas.height,
+          configRef.current,
+          phaseRef.current,
+          coreImageRef.current,
+          pulsesRef.current,
+          now,
+        );
+      }
+
+      // afterDraw throttled scheduling: yield main thread between frames; sleep completely when idle
+      if (isAnimatingOrbit || pulsesRef.current.length > 0) {
+        window.clearTimeout(timerId);
+        timerId = window.setTimeout(() => {
+          scheduleFrame();
+        }, 55);
+      }
+    };
+
+    const scheduleFrame = () => {
+      if (scheduled) return;
+      scheduled = true;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(drawNow);
+    };
+
+    requestDrawRef.current = scheduleFrame;
+
+    const syncSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextW = Math.max(300, Math.round(rect.width * dpr));
+      const nextH = Math.max(300, Math.round(rect.height * dpr));
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+        scheduleFrame();
+      }
+    };
+
+    syncSize();
+    scheduleFrame();
+    const resizeObserver = new ResizeObserver(syncSize);
+    resizeObserver.observe(canvas);
+
+    return () => {
+      requestDrawRef.current = null;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  const getPointerAngle = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - (rect.left + rect.width / 2);
+    const y = e.clientY - (rect.top + rect.height / 2);
+    return Math.atan2(y, x);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      active: true,
+      startAngle: getPointerAngle(e),
+      initialPhase: phaseRef.current,
+    };
+    setIsDragging(true);
+    pulsesRef.current = [
+      ...pulsesRef.current.slice(-4),
+      { bornMs: performance.now(), durationMs: 1200 },
+    ];
+    requestDrawRef.current?.();
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!dragStateRef.current.active) return;
+    const currentAngle = getPointerAngle(e);
+    phaseRef.current =
+      dragStateRef.current.initialPhase + (currentAngle - dragStateRef.current.startAngle);
+    requestDrawRef.current?.();
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (dragStateRef.current.active) {
+      dragStateRef.current.active = false;
+      setIsDragging(false);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      requestDrawRef.current?.();
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      phaseRef.current -= degToRad(6);
+      requestDrawRef.current?.();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      phaseRef.current += degToRad(6);
+      requestDrawRef.current?.();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      pulsesRef.current = [
+        ...pulsesRef.current.slice(-4),
+        { bornMs: performance.now(), durationMs: 1300 },
+      ];
+      requestDrawRef.current?.();
+    }
+  };
+
+  return (
+    <canvas
+      ref={canvasRef}
+      data-testid="peridot-prism-canvas"
+      data-palette={config.paletteId}
+      data-symmetry={config.symmetry}
+      data-playing={isPlaying ? 'true' : 'false'}
+      tabIndex={0}
+      aria-label={`Interactive Peridot Twin yellow and blue crystal prism mandala with ${config.symmetry}-fold symmetry. Drag to rotate crystal facets or use Left and Right arrow keys.`}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onKeyDown={handleKeyDown}
+      className={`w-full aspect-square max-h-[490px] mx-auto rounded-xl border border-slate-800/90 bg-[#050915] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 touch-none ${
+        isDragging ? 'cursor-grabbing' : 'cursor-grab'
+      }`}
+    />
+  );
+});
+
+import React, { useState } from 'react';
+import {
+  PrismConfig,
+  PrismPreset,
+  TWIN_PALETTES,
+  validatePresetName,
+} from '../utils/prismOptics';
+
+interface PresetsSectionProps {
+  presets: PrismPreset[];
+  activeConfig: PrismConfig;
+  onApplyPreset: (preset: PrismPreset) => void;
+  onSavePreset: (name: string) => void;
+  onDeletePreset: (id: string) => void;
+}
+
+type PresetFilter = 'all' | 'curated' | 'custom';
+
+function isConfigMatching(a: PrismConfig, b: PrismConfig): boolean {
+  return (
+    a.paletteId === b.paletteId &&
+    a.symmetry === b.symmetry &&
+    a.incidentAngleDeg === b.incidentAngleDeg &&
+    Math.abs(a.birefringenceDelta - b.birefringenceDelta) < 0.0005 &&
+    a.yellowBlueBalance === b.yellowBlueBalance
+  );
+}
+
+export const PresetsSection: React.FC<PresetsSectionProps> = ({
+  presets,
+  activeConfig,
+  onApplyPreset,
+  onSavePreset,
+  onDeletePreset,
+}) => {
+  const [filter, setFilter] = useState<PresetFilter>('all');
+  const [newName, setNewName] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const filteredPresets = presets.filter((preset) => {
+    if (filter === 'curated') return preset.builtIn;
+    if (filter === 'custom') return !preset.builtIn;
+    return true;
+  });
+
+  const handleSaveSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const validation = validatePresetName(
+      newName,
+      presets.map((p) => p.name),
+    );
+    if (!validation.valid) {
+      setNameError(validation.error);
+      setStatusMessage(null);
+      return;
+    }
+    setNameError(null);
+    onSavePreset(validation.value);
+    setNewName('');
+    setStatusMessage(`Saved custom preset "${validation.value}".`);
+  };
+
+  return (
+    <section
+      id="saved-presets"
+      aria-labelledby="saved-presets-heading"
+      className="py-16 border-t border-slate-800/80"
+    >
+      <div className="max-w-[1200px] mx-auto px-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div className="max-w-xl">
+            <p className="text-xs text-slate-400 mb-2">
+              <span>Harmonic Configurations</span>
+              <span aria-hidden="true" className="mx-2">·</span>
+              <span>Instant Optical Recall</span>
+            </p>
+            <h2
+              id="saved-presets-heading"
+              className="text-2xl sm:text-3xl font-semibold text-slate-50 tracking-wide [text-wrap:balance]"
+            >
+              Twin Crystal Mandala Presets
+            </h2>
+          </div>
+
+          {/* Save Current Configuration Form */}
+          <form
+            onSubmit={handleSaveSubmit}
+            noValidate
+            className="flex flex-col sm:flex-row items-stretch sm:items-start gap-3"
+          >
+            <div className="flex flex-col">
+              <label htmlFor="new-preset-name" className="sr-only">
+                New preset name
+              </label>
+              <input
+                id="new-preset-name"
+                type="text"
+                placeholder="Name current twin setup..."
+                value={newName}
+                onChange={(e) => {
+                  setNewName(e.target.value);
+                  if (nameError) setNameError(null);
+                }}
+                className="min-w-[230px] px-3.5 py-2.5 text-sm rounded-lg bg-[#0B1124] border border-slate-700 text-slate-100 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-sky-400"
+              />
+              {nameError && (
+                <span role="alert" className="mt-1.5 text-xs text-rose-400">
+                  {nameError}
+                </span>
+              )}
+              {statusMessage && !nameError && (
+                <span role="status" className="mt-1.5 text-xs text-sky-300">
+                  {statusMessage}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="px-4 py-2.5 text-xs font-semibold rounded-lg bg-sky-400 text-slate-950 hover:bg-sky-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            >
+              Save Current Preset
+            </button>
+          </form>
+        </div>
+
+        {/* Interactive Filter Controls */}
+        <div
+          role="group"
+          aria-label="Filter mandala presets"
+          className="inline-flex flex-wrap max-w-full items-center gap-1 p-1 mb-8 rounded-lg bg-[#0B1124] border border-slate-800"
+        >
+          <button
+            type="button"
+            onClick={() => setFilter('all')}
+            className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              filter === 'all'
+                ? 'bg-slate-800 text-slate-50'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            All Presets ({presets.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter('curated')}
+            className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              filter === 'curated'
+                ? 'bg-slate-800 text-slate-50'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Curated Twins ({presets.filter((p) => p.builtIn).length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter('custom')}
+            className={`px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              filter === 'custom'
+                ? 'bg-slate-800 text-slate-50'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Saved by You ({presets.filter((p) => !p.builtIn).length})
+          </button>
+        </div>
+
+        {filteredPresets.length === 0 ? (
+          <div className="rounded-xl border border-slate-800 bg-[#0B1124] p-8 text-center">
+            <p className="text-sm text-slate-300">
+              You haven’t saved any custom twin prism presets yet. Tune the yellow and blue sliders
+              above and enter a name to save your first keepsake configuration.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {filteredPresets.map((preset) => {
+              const palette = TWIN_PALETTES[preset.config.paletteId];
+              const isActive = isConfigMatching(activeConfig, preset.config);
+
+              return (
+                <article
+                  key={preset.id}
+                  className={`rounded-xl border p-5 flex flex-col justify-between transition-colors ${
+                    isActive
+                      ? 'border-amber-400/80 bg-[#0F1730]'
+                      : 'border-slate-800 bg-[#0B1124] hover:border-slate-700'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-400 mb-2">
+                      <span>{palette.label}</span>
+                      {isActive && (
+                        <span className="font-semibold text-amber-300">Active</span>
+                      )}
+                    </div>
+
+                    <h3 className="text-base font-semibold text-slate-100">
+                      {preset.name}
+                    </h3>
+                    <p className="mt-1.5 text-xs text-slate-400 leading-relaxed">
+                      {preset.subtitle}
+                    </p>
+
+                    <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs font-mono tabular-nums text-slate-300">
+                      <span>{preset.config.symmetry} facets</span>
+                      <span aria-hidden="true" className="mx-1.5 text-slate-500">·</span>
+                      <span>θ_i {preset.config.incidentAngleDeg}°</span>
+                      <span aria-hidden="true" className="mx-1.5 text-slate-500">·</span>
+                      <span>Δn {preset.config.birefringenceDelta.toFixed(3)}</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onApplyPreset(preset)}
+                      aria-label={`Load preset '${preset.name}'`}
+                      className={`flex-1 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+                        isActive
+                          ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                          : 'bg-slate-800 text-slate-100 hover:bg-slate-700'
+                      }`}
+                    >
+                      {isActive ? 'Loaded' : 'Load Preset'}
+                    </button>
+
+                    {!preset.builtIn && (
+                      <button
+                        type="button"
+                        onClick={() => onDeletePreset(preset.id)}
+                        aria-label={`Delete preset '${preset.name}'`}
+                        className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-700 text-slate-300 hover:text-rose-300 hover:border-rose-400/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400"
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
